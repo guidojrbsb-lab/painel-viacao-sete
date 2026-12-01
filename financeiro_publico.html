@@ -2247,6 +2247,9 @@ const CONVENIO_REGRAS_TEXTO = [
   // abreviação do nome do município usada nesse lançamento, não coberta pela regra
   // "RIBEIRO GON[CÇ]ALVES" por extenso.
   [/\bR\s*GON[CÇ]ALVES\b/, 'PREFEITURA DE RIBEIRO GONÇALVES'],
+  // Confirmado pelo usuário em 2026-11-19: "PREF MUN DE AVELINO" (Bradesco, 17/11/2026, R$5.983,41) = Prefeitura de Avelino Lopes -- o texto do
+  // banco abrevia o nome do município só como "AVELINO", sem "LOPES", então não batia com a regra ampla AVEL(INO) LOPES.
+  [/PREF\s*MUN\s*DE\s*AVELINO\b/, 'PREFEITURA DE AVELINO LOPES'],
 ];
 // Sinal amplo de que o lançamento É algum tipo de repasse de prefeitura/convênio, mesmo
 // quando nenhuma regra específica acima bate (vira "CONVÊNIO NÃO IDENTIFICADO" em vez de

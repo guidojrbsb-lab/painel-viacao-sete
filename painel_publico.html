@@ -2504,6 +2504,14 @@ const REDIRECIONAMENTOS_BILHETE = {
 // o pedido é só "mover estes bilhetes de convênio X pra Y", sem informação de qual
 // bilheteiro vendeu cada um.
 const REDIRECIONAMENTOS_CONVENIO_SOMENTE = {
+  // Pedido do usuário em 2026-11-28: bilhetes @-9646/@-9647 (Teresina x Barão de Grajaú) e @-9648/@-9649 (Barão de Grajaú x São Raimundo Nonato), TARCIANE DA SILVA FERREIRA e JESSICA DE SOUSA SILVA, 26/11/2026, transferidos de URUÇUÍ SAÚDE pra PREFEITURA DE SÃO RAIMUNDO NONATO (pontual).
+  '@-9646': 'PREFEITURA DE SÃO RAIMUNDO NONATO',
+  '@-9647': 'PREFEITURA DE SÃO RAIMUNDO NONATO',
+  '@-9648': 'PREFEITURA DE SÃO RAIMUNDO NONATO',
+  '@-9649': 'PREFEITURA DE SÃO RAIMUNDO NONATO',
+  // Pedido do usuário em 2026-11-24: bilhetes @-7680 (Teresina x Barão de Grajaú) e @-7681 (Barão de Grajaú x Corrente), ROSICLEIDE NUNES DOS SANTOS, 18/11/2026, transferidos de URUÇUÍ SAÚDE pra PREFEITURA DE CORRENTE (pontual).
+  '@-7680': 'PREFEITURA DE CORRENTE',
+  '@-7681': 'PREFEITURA DE CORRENTE',
   // Pedido do usuário em 2026-11-11: bilhete @-5266 (BARBARA RAIELY FERREIRA, Uruçuí x Ribeiro Gonçalves, 08/11/2026) transferido de URUÇUÍ SAÚDE pra RIBEIRO GONÇALVES.
   '@-5266': 'PREFEITURA DE RIBEIRO GONÇALVES',
   // Pedido do usuário em 2026-11-04 (2ª leva): 10 bilhetes (01/10/2026, Uruçuí Saúde: 172288, 172290, 172291, 172300, 172301, 172303, 172304, 172364, 172365, 172431) transferidos pra PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO -- só transferência, sem mudar regra.
@@ -3003,13 +3011,24 @@ const EXCLUSOES_BILHETE = new Set([
 // prioridade sobre a busca em REGRAS_VALOR_CONVENIO (mesma lógica de
 // ESCALAS_MANUAIS_BILHETE/valorCobradoManual, mas pra bilhete avulso).
 const CORRECOES_VALOR_BILHETE = {
+  // Pedido do usuário em 2026-12-01: @-9600 (LOURILANY BALDOINO DE CASTRO, Barão de Grajaú x São Raimundo Nonato, 28/11/2026, venda isolada) = R$107,33 (regra do convênio) -- pontual.
+  '@-9600': 107.33,
+  // Pedido do usuário em 2026-11-28: escalas Teresina x São Raimundo Nonato @-9646/@-9648 (TARCIANE) e @-9647/@-9649 (JESSICA), 26/11/2026 = R$135,17 (convênio) -- pontual.
+  '@-9646/@-9648': 135.17,
+  '@-9647/@-9649': 135.17,
+  // Pedido do usuário em 2026-11-28: escala Teresina x Corrente @-7680/@-7681 (ROSICLEIDE NUNES DOS SANTOS, 18/11/2026) = R$253,07 (contrato) -- pontual.
+  '@-7680/@-7681': 253.07,
+  // Pedido do usuário em 2026-11-28: 3 escalas Curimatá x Teresina (24/11/2026, Prefeitura de Curimatá) de R$225,00 p/ R$199,99 (contrato) -- pontual.
+  'V7003-1992/V7003-1989': 199.99,
+  'V7003-1993/V7003-1990': 199.99,
+  'V7003-1995/V7003-1994': 199.99,
   'V7003-228': 91.00,
   'V7003-229': 91.00,
   'V7003-230': 91.00,
   '@-4798': 91.00,
   '@-4799': 91.00,
   '@-4800': 91.00,
-  '@-4122': 138.00,
+  '@-4122': 165.00,   // Teresina x Uruçuí 04/11/2026 -- reajustado de 138 p/ 165 (2026-11-28)
   '@-4289/@-4290': 240.00,
   '@-4316/@-4318': 240.00,
   '@-5913/@-5914': 240.00,
@@ -3022,6 +3041,8 @@ const CORRECOES_VALOR_BILHETE = {
   'V7003-960': 56.00,
   'V7003-961': 56.00,
   'V7003-1221': 56.00,
+  'V7003-1999': 56.00,   // RG x Uruçuí 25/11/2026 - ajuste pontual (2026-12-01)
+  'V7003-1595': 56.00,   // RG x Uruçuí 18/11/2026 - ajuste pontual
   'V7003-642/V7002-85': 130.00,
   '@-5266': 56.00,
   '@-3497': 253.07,
@@ -3247,13 +3268,17 @@ const REGRAS_VALOR_CONVENIO = {
       // Teresina x Uruçuí passa a R$138,00 e Floriano x Uruçuí a R$91,00 -- vale em TODOS os
       // contratos de Uruçuí; antes de 01/09 mantém os valores antigos (vigenciaAte).
       { cidades: ['TERESINA','URUCUI'], valor: 128.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['TERESINA','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['TERESINA','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      // Pedido do usuário em 2026-11-28: de 01/11/2026 em diante, Teresina x Uruçuí = R$165,00 e Floriano x Uruçuí = R$97,00 nos 5 convênios de Uruçuí (forcarNov: vale também sobre o valor do relatório).
+      { cidades: ['TERESINA','URUCUI'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },
       { cidades: ['FLORIANO','URUCUI'], valor: 81.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['FLORIANO','URUCUI'], valor: 91.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['FLORIANO','URUCUI'], valor: 91.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      { cidades: ['FLORIANO','URUCUI'], valor: 97.00, vigenciaDesde: '2026-11-01', forcarNov: true },
       { cidades: ['TERESINA','BOM JESUS'], valor: 175.00 },
       // Confirmado pelo usuário em 2026-08-19.
       { cidades: ['TERESINA','BENEDITO LEITE'], valor: 128.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['TERESINA','BENEDITO LEITE'], valor: 138.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['TERESINA','BENEDITO LEITE'], valor: 138.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      { cidades: ['TERESINA','BENEDITO LEITE'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },   // 2026-11-28
       // Confirmado pelo usuário em 2026-09-16 (ida e volta, aplicado a todos os
       // convênios de Uruçuí).
       { cidades: ['TERESINA','FLORIANO'], valor: 81.00, vigenciaAte: '2026-08-31' },
@@ -3261,10 +3286,12 @@ const REGRAS_VALOR_CONVENIO = {
       // Bilhete LORRANY NONATA DE SOUSA (170835), confirmado pelo usuário em
       // 2026-09-30.
       { cidades: ['AGUA BRANCA','URUCUI'], valor: 128.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['AGUA BRANCA','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['AGUA BRANCA','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      { cidades: ['AGUA BRANCA','URUCUI'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },   // 2026-11-28
       // Bilhetes ANA CLARA GOMES (176932) e ABIGAIL GOMES COSTA (176933), confirmados pelo usuário
       // em 2026-10-08 (destino "URUCUI PRETO-PI"), mesmo valor de Teresina x Uruçuí reajustado.
-      { cidades: ['TERESINA','URUCUI PRETO'], valor: 138.00 },
+      { cidades: ['TERESINA','URUCUI PRETO'], valor: 138.00, vigenciaAte: '2026-10-31' },
+      { cidades: ['TERESINA','URUCUI PRETO'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },   // 2026-11-28
       // Bilhetes NUBIA ROCHA DE MELO (181740 Teresina x Benedito Leite + 85586 Benedito Leite x Baixa Grande do
       // Ribeiro, 23/10/2026), confirmado pelo usuário em 2026-10-26: trecho Teresina x Baixa Grande do Ribeiro, R$220,00.
       { cidades: ['TERESINA','BAIXA GRANDE DO RIBEIRO'], valor: 220.00 },
@@ -3283,20 +3310,25 @@ const REGRAS_VALOR_CONVENIO = {
       // mantém os valores antigos (81,00, iguais ao de Floriano); a partir de 01/09 Angical x
       // Uruçuí = 138,00 (pedido do usuário) e Angical x Teresina segue o de Teresina x Floriano (91,00).
       { cidades: ['ANGICAL DO PIAUI','URUCUI'], valor: 81.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['ANGICAL DO PIAUI','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['ANGICAL DO PIAUI','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      { cidades: ['ANGICAL DO PIAUI','URUCUI'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },   // 2026-11-28
       { cidades: ['ANGICAL DO PIAUI','TERESINA'], valor: 81.00, vigenciaAte: '2026-08-31' },
       { cidades: ['ANGICAL DO PIAUI','TERESINA'], valor: 91.00, vigenciaDesde: '2026-09-01' },
       // Reajuste (2026-10-07, pedido do usuário): a partir de 01/09/2026 (set/out em diante),
       // Teresina x Uruçuí passa a R$138,00 e Floriano x Uruçuí a R$91,00 -- vale em TODOS os
       // contratos de Uruçuí; antes de 01/09 mantém os valores antigos (vigenciaAte).
       { cidades: ['TERESINA','URUCUI'], valor: 128.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['TERESINA','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['TERESINA','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      // Pedido do usuário em 2026-11-28: de 01/11/2026 em diante, Teresina x Uruçuí = R$165,00 e Floriano x Uruçuí = R$97,00 nos 5 convênios de Uruçuí (forcarNov: vale também sobre o valor do relatório).
+      { cidades: ['TERESINA','URUCUI'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },
       { cidades: ['FLORIANO','URUCUI'], valor: 81.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['FLORIANO','URUCUI'], valor: 91.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['FLORIANO','URUCUI'], valor: 91.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      { cidades: ['FLORIANO','URUCUI'], valor: 97.00, vigenciaDesde: '2026-11-01', forcarNov: true },
       // Bilhetes RICHARDSON RIBEIRO DUARTE (161464) e CAIO EXPEDITO DA COSTA SARAIVA
       // (161465), confirmado pelo usuário em 2026-09-14.
       { cidades: ['SAO PEDRO DO PIAUI','URUCUI'], valor: 128.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['SAO PEDRO DO PIAUI','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['SAO PEDRO DO PIAUI','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      { cidades: ['SAO PEDRO DO PIAUI','URUCUI'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },   // 2026-11-28
       // Confirmado pelo usuário em 2026-09-16 (ida e volta, aplicado a todos os
       // convênios de Uruçuí).
       { cidades: ['TERESINA','FLORIANO'], valor: 81.00, vigenciaAte: '2026-08-31' },
@@ -3311,15 +3343,19 @@ const REGRAS_VALOR_CONVENIO = {
       // Teresina x Uruçuí passa a R$138,00 e Floriano x Uruçuí a R$91,00 -- vale em TODOS os
       // contratos de Uruçuí; antes de 01/09 mantém os valores antigos (vigenciaAte).
       { cidades: ['TERESINA','URUCUI'], valor: 128.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['TERESINA','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['TERESINA','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      // Pedido do usuário em 2026-11-28: de 01/11/2026 em diante, Teresina x Uruçuí = R$165,00 e Floriano x Uruçuí = R$97,00 nos 5 convênios de Uruçuí (forcarNov: vale também sobre o valor do relatório).
+      { cidades: ['TERESINA','URUCUI'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },
       { cidades: ['FLORIANO','URUCUI'], valor: 81.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['FLORIANO','URUCUI'], valor: 91.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['FLORIANO','URUCUI'], valor: 91.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      { cidades: ['FLORIANO','URUCUI'], valor: 97.00, vigenciaDesde: '2026-11-01', forcarNov: true },
       { cidades: ['URUCUI','TAGUATINGA'], valor: 630.00 },
       { cidades: ['URUCUI','BRASILIA'], valor: 630.00 },
       // Bilhetes ENZO RAFAEL OLIVEIRA (160471), ROBSON BORGES MOURA (160472) e
       // RAFAELA DA SILVA (160473), confirmado pelo usuário em 2026-09-14.
       { cidades: ['ANGICAL DO PIAUI','URUCUI'], valor: 128.00, vigenciaAte: '2026-08-31' },
-      { cidades: ['ANGICAL DO PIAUI','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01' },
+      { cidades: ['ANGICAL DO PIAUI','URUCUI'], valor: 138.00, vigenciaDesde: '2026-09-01', vigenciaAte: '2026-10-31' },
+      { cidades: ['ANGICAL DO PIAUI','URUCUI'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },   // 2026-11-28
       // Confirmado pelo usuário em 2026-09-16 (ida e volta, aplicado a todos os
       // convênios de Uruçuí).
       { cidades: ['TERESINA','FLORIANO'], valor: 81.00, vigenciaAte: '2026-08-31' },
@@ -3339,9 +3375,10 @@ const REGRAS_VALOR_CONVENIO = {
       // Pedido do usuário em 2026-11-15: o reajuste dos convênios de Uruçuí (Teresina x Uruçuí 138,00; Floriano x Uruçuí e Teresina x Floriano
       // 91,00) passa a valer TAMBÉM no WSV, de 01/11/2026 em diante; até 31/10 seguem os valores antigos.
       { cidades: ['TERESINA','URUCUI'], valor: 128.00, vigenciaAte: '2026-10-31' },
-      { cidades: ['TERESINA','URUCUI'], valor: 138.00, vigenciaDesde: '2026-11-01' },
+      // Pedido do usuário em 2026-11-28: de 01/11/2026 em diante, Teresina x Uruçuí = R$165,00 e Floriano x Uruçuí = R$97,00 nos 5 convênios de Uruçuí (forcarNov: vale também sobre o valor do relatório).
+      { cidades: ['TERESINA','URUCUI'], valor: 165.00, vigenciaDesde: '2026-11-01', forcarNov: true },
       { cidades: ['FLORIANO','URUCUI'], valor: 81.00, vigenciaAte: '2026-10-31' },
-      { cidades: ['FLORIANO','URUCUI'], valor: 91.00, vigenciaDesde: '2026-11-01' },
+      { cidades: ['FLORIANO','URUCUI'], valor: 97.00, vigenciaDesde: '2026-11-01', forcarNov: true },
       // Confirmado pelo usuário em 2026-09-16 (ida e volta, aplicado a todos os
       // convênios de Uruçuí).
       { cidades: ['TERESINA','FLORIANO'], valor: 81.00, vigenciaAte: '2026-10-31' },
@@ -3763,6 +3800,8 @@ const REGRAS_VALOR_CONVENIO = {
 })();
 // Convênio novo (2026-11-04): usa as MESMAS rotas/valores de PREFEITURA DE URUÇUÍ SAÚDE, p/ os bilhetes transferidos manterem o valor cobrado.
 REGRAS_VALOR_CONVENIO['PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS'] = JSON.parse(JSON.stringify(REGRAS_VALOR_CONVENIO['PREFEITURA DE URUÇUÍ SAÚDE']));
+// Pedido do usuário em 2026-12-01: neste convênio (Uruçuí Assistência Social WS), Teresina x Floriano = R$97,00 de 01/11/2026 em diante (ida e volta); antes disso segue a regra herdada (91,00).
+REGRAS_VALOR_CONVENIO['PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS'].rotas.unshift({ cidades: ['TERESINA','FLORIANO'], valor: 97.00, vigenciaDesde: '2026-11-01', forcarNov: true });
 // Extrai só o nome da cidade de campos como "TERESINA - PI" ou "TIMON(MA)".
 // Normaliza o texto de uma cidade: sem acento/cedilha, maiúsculas, espaços únicos. Duas grafias que diferem só no acento
 // (ex.: "Barão de Grajaú" x "Barao de Grajau", "Uruçuí" x "Urucui") passam a ser a MESMA cidade nas regras de valor e nas escalas.
@@ -3810,7 +3849,7 @@ function _valorCobradoConvenio(convenio, origemRaw, destinoRaw, valorOriginal, d
     if(!((cO===a && cD===b) || (cO===b && cD===a))) continue;
     if(r.vigenciaDesde && (!dataServico || dataServico < r.vigenciaDesde)) continue;
     if(r.vigenciaAte && (!dataServico || dataServico > r.vigenciaAte)) continue;
-    return {valor: r.valor, semRegra: false, forcar: !!r.forcarSistema};
+    return {valor: r.valor, semRegra: false, forcar: !!r.forcarSistema, forcarNov: !!r.forcarNov};
   }
   return {valor: valorOriginal, semRegra: true};
 }
@@ -4018,7 +4057,7 @@ function _precificarConvenio(itens, convenio, regra){
       // DPL CONSTRUÇÕES (pedido do usuário em 2026-11-15): sem regra de valor diferenciada -- o valor que vier no relatório é o válido (nunca diverge nem fica vermelho).
       if(convenio === 'DPL CONSTRUÇÕES' || convenio === 'FAZENDA PROGRESSO') esperado = it.valorOriginal; // FAZENDA PROGRESSO: mesmo pedido em 2026-11-15
       else if(/(?:^|[\s-])(?:LD|LI|CA)\s*$/i.test(String(it.linha||''))) esperado = it.valorOriginal;
-      else { const rN = _valorCobradoConvenio(convenio, it.origem, it.destino, it.valorOriginal, it.dataVenda); if(rN.semRegra) semRegraTrecho = true; else esperado = rN.valor; }
+      else { const rN = _valorCobradoConvenio(convenio, it.origem, it.destino, it.valorOriginal, it.dataVenda); if(rN.semRegra) semRegraTrecho = true; else { esperado = rN.valor; if(rN.forcarNov) return Object.assign({}, it, { valorCobrado: rN.valor, semRegra: false }); } }   // forcarNov: a regra vale sobre o valor do relatório
       const divergente = esperado!==null && Math.abs((esperado||0) - (it.valorOriginal||0)) > 0.005;
       return Object.assign({}, it, { valorCobrado: it.valorOriginal, semRegra: semRegraTrecho || divergente, divergente: divergente, valorEsperado: divergente ? esperado : undefined });
     }
