@@ -3330,14 +3330,47 @@ async function importarInadimplencia(file){
     const ws = wb.Sheets[nomeAba];
     _corrigirDimensaoPlanilha(ws);
     const aoa = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
-    let hIdx = -1, cNome = -1, cTotal = -1;
+    let hIdx = -1, cNome = -1, cTotal = -1, cMeses = [];
     for(let i=0;i<aoa.length && hIdx<0;i++){
       const row = aoa[i]||[];
       const jn = row.findIndex(c=>/^CONVENIOS?$/.test(_normColapsado(String(c||''))));
       const jt = row.findIndex(c=>/^TOTAL$/.test(_normColapsado(String(c||''))));
-      if(jn>=0 && jt>=0){ hIdx = i; cNome = jn; cTotal = jt; }
+      // 2026-12-03: formato novo (arquivo de 01/12/2026) -- colunas por MÊS (cabeçalho = data 01/mês, ex. out-26, nov-26), sem coluna TOTAL.
+      const jd = row.map((c,j)=> (typeof c==='number' && c>=40000 && c<=80000 && j!==jn) ? j : -1).filter(j=>j>=0);
+      if(jn>=0 && (jt>=0 || jd.length)){ hIdx = i; cNome = jn; cTotal = jt; cMeses = jd; }
     }
-    if(hIdx<0){ statusEl.textContent = 'Planilha de Inadimplência não reconhecida (colunas CONVÊNIOS/TOTAL não encontradas).'; return; }
+    if(hIdx<0){ statusEl.textContent = 'Planilha de Inadimplência não reconhecida (colunas CONVÊNIOS e TOTAL/meses não encontradas).'; return; }
+    if(cMeses.length && cTotal<0){
+      // Cada coluna de mês = saldo devedor DAQUELA competência. A tabela guarda por "data do retrato" (1º dia do mês seguinte = competência anterior),
+      // então a coluna de out/2026 vira o retrato de 01/11/2026 etc. Colunas sem nenhum valor numérico (meses futuros) são ignoradas.
+      const hdr = aoa[hIdx];
+      const importados = [];
+      cMeses.forEach(cj=>{
+        const dh = new Date(Date.UTC(1899,11,30) + Math.round(hdr[cj])*86400000);
+        let a = dh.getUTCFullYear(), m = dh.getUTCMonth()+1;               // competência
+        let ma = m+1, aa = a; if(ma>12){ ma = 1; aa++; }                  // retrato = 1º dia do mês seguinte
+        const chave = aa+'-'+String(ma).padStart(2,'0')+'-01';
+        const novoM = {}; let achou = false;
+        for(let i=hIdx+1;i<aoa.length;i++){
+          const row = aoa[i]||[];
+          const nome = String(row[cNome]||'').trim();
+          if(!nome) continue;
+          if(/^TOTAL/i.test(_normColapsado(nome))) break;
+          const v = row[cj];
+          if(typeof v!=='number') continue;
+          achou = true;
+          novoM[nome.toUpperCase()] = Math.round(v*100)/100;
+        }
+        if(!achou) return;
+        DB.inadimplenciaSaldo = DB.inadimplenciaSaldo || {};
+        DB.inadimplenciaSaldo[chave] = novoM;
+        importados.push(MESES_PT[m-1]+'/'+a+' (R$ '+Object.values(novoM).reduce((x,y)=>x+y,0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+')');
+      });
+      await saveDB();
+      atualizarTudo();
+      statusEl.textContent = importados.length ? 'Inadimplência Prefeituras importada por competência: '+importados.join(' | ')+'.' : 'Planilha de Inadimplência sem valores nas colunas de mês.';
+      return;
+    }
     const novo = {};
     for(let i=hIdx+1;i<aoa.length;i++){
       const row = aoa[i]||[];
@@ -3364,30 +3397,38 @@ async function importarInadimplencia(file){
   }
 }
 // Renderiza a caixa "Observações adicionais" (INADIMPLÊNCIA PREFEITURAS = saldo acumulado por data de retrato; só R$).
-function renderInadimplenciaSaldo(){
-  const wrap = document.getElementById('dreInadWrap'), tabela = document.getElementById('dreInadTabela');
-  if(!wrap || !tabela) return;
+// INADIMPLÊNCIA PREFEITURAS dentro da própria DRE - Caixa (2026-12-03, pedido do usuário): linha de OBSERVAÇÃO emendada logo abaixo de PAGAMENTOS EXTRA - V7
+// (mesma tabela, mesmas colunas de mês), fonte preta; ao clicar expande as prefeituras. O retrato de AAAA-MM-01 é a competência do MÊS ANTERIOR
+// (retrato de 01/11/2026 = Outubro/2026); meses sem retrato ficam em branco. Só R$ (sem %/total acumulado/média). Fora da soma da DRE.
+function _inadNaDRE(calc){
   const datas = Object.keys(DB.inadimplenciaSaldo||{}).sort();
-  if(!datas.length){ wrap.style.display = 'none'; tabela.innerHTML = '<thead></thead><tbody></tbody>'; return; }
-  wrap.style.display = '';
+  if(!datas.length) return '';
+  const compDe = d=>{ const p=d.split('-'); let m=Number(p[1])-1, a=Number(p[0]); if(m<1){ m=12; a--; } return a+'-'+String(m).padStart(2,'0'); };
+  const porComp = {}; datas.forEach(d=>{ porComp[compDe(d)] = d; });
   const prefs = new Set();
   datas.forEach(d=> Object.keys(DB.inadimplenciaSaldo[d]||{}).forEach(p=>{ if(Math.abs(Number(DB.inadimplenciaSaldo[d][p])||0) > 0.004) prefs.add(p); }));
   const lista = Array.from(prefs).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  if(!lista.length) return '';
   const aberto = !!_dreContabilExpandido['INADIMPLENCIA'];
-  const totais = datas.map(d=> lista.reduce((s,p)=> s + (Number(DB.inadimplenciaSaldo[d][p])||0), 0));
-  const dataBR = d=> d.split('-').reverse().join('/');
-  let html = '<thead><tr class="dre-thead-r1"><th>DISCRIMINAÇÃO</th>' + datas.map(d=>'<th>SALDO EM '+dataBR(d)+'</th>').join('') + '</tr></thead><tbody>';
+  const dataDoMes = m=> porComp[m.ano+'-'+String(m.mes).padStart(2,'0')] || null;
+  const celVal = (m,p)=>{ const d=dataDoMes(m); return d ? _valDREC(p===null ? lista.reduce((s,x)=> s + (Number(DB.inadimplenciaSaldo[d][x])||0), 0) : (Number(DB.inadimplenciaSaldo[d][p])||0)) : ''; };
+  const resumoVazio = '<td class="dre-mes-r dre-resumo dre-resumo-1a-col"></td><td class="dre-mes-pct dre-resumo"></td><td class="dre-mes-r dre-resumo"></td><td class="dre-mes-pct dre-resumo"></td>';
   const seta = '<span style="display:inline-block;width:16px;">'+(aberto?'&#9660;':'&#9654;')+'</span>';
-  html += '<tr class="clickable" onclick="_toggleDreContabilGuia(\'INADIMPLENCIA\')"><td style="color:#000;font-weight:bold;">'+seta+'INADIMPLÊNCIA PREFEITURAS</td>' +
-    totais.map(t=>'<td class="dre-mes-r" style="color:#000;font-weight:bold;">'+_valDREC(t)+'</td>').join('') + '</tr>';
+  let html = '<tr class="clickable" onclick="_toggleDreContabilGuia(\'INADIMPLENCIA\')"><td style="color:#000;font-weight:bold;">'+seta+'INADIMPLÊNCIA</td>' +
+    calc.map(m=>'<td class="dre-mes-r" style="color:#000;font-weight:bold;">'+celVal(m,null)+'</td><td class="dre-mes-pct"></td>').join('') + resumoVazio + '</tr>';
   if(aberto){
     lista.forEach(p=>{
       html += '<tr><td style="padding-left:18px;color:#000;">'+p+'</td>' +
-        datas.map(d=>'<td class="dre-mes-r" style="color:#000;">'+_valDREC(Number(DB.inadimplenciaSaldo[d][p])||0)+'</td>').join('') + '</tr>';
+        calc.map(m=>'<td class="dre-mes-r" style="color:#000;">'+celVal(m,p)+'</td><td class="dre-mes-pct"></td>').join('') + resumoVazio + '</tr>';
     });
   }
-  html += '</tbody>';
-  tabela.innerHTML = html;
+  return html;
+}
+// A caixa separada 'Observações adicionais' foi substituída pela linha dentro da DRE (ver _inadNaDRE); aqui só garante que ela fique oculta.
+function renderInadimplenciaSaldo(){
+  const wrap = document.getElementById('dreInadWrap'), tabela = document.getElementById('dreInadTabela');
+  if(wrap) wrap.style.display = 'none';
+  if(tabela) tabela.innerHTML = '<thead></thead><tbody></tbody>';
 }
 const _dreContabilExpandido = {}; // rubrica -> bool (estado ÚNICO/global de expandir/recolher --
 // pedido do usuário em 2026-09-22: abrir uma rubrica abre TODOS os meses de uma vez, já que
@@ -3635,6 +3676,7 @@ function renderDREContabil(){
   // Término cobre a mesma necessidade de "olhar um recorte específico".
   const ultimo = calc[calc.length-1];
   _dreContabilUltimoMesAno = { mes: ultimo.mes, ano: ultimo.ano };
+  window._dreMesesMostrados = calc.map(c=>({mes:c.mes, ano:c.ano}));   // meses da DRE - usados pela tabela Observações adicionais (alinhamento)
 
   // Linhas condicionais (OUTRAS DESPESAS/PAGAMENTOS EXTRA - V7) entram na tabela se
   // QUALQUER mês tiver valor -- pedido do usuário em 2026-09-22; nos meses sem valor a
@@ -3709,12 +3751,14 @@ function renderDREContabil(){
 
   html += _linhaTotalDREC('LL (LUCRO LÍQUIDO)', pmLL, 'var(--blue-ll)', receitaLiquidaAcumulada);
 
-  if(showExtra){
+  const htmlInadDRE = _inadNaDRE(calc);
+  if(showExtra || htmlInadDRE){
     html += '<tr><td colspan="'+(1+calc.length*2+4)+'" style="padding-top:14px;padding-bottom:2px;border-top:1px dashed var(--muted);font-size:11px;color:var(--muted);">ABAIXO DO LL — NÃO SOMA NEM DEDUZ NA DRE (apenas consulta)</td></tr>';
   }
   if(showExtra){
     html += _linhaDREC('EXTRA', 'PAGAMENTOS EXTRA - V7', pmExtra, true, undefined, receitaLiquidaAcumulada);
   }
+  html += htmlInadDRE;   // OBSERVAÇÃO: INADIMPLÊNCIA PREFEITURAS emendada abaixo do PAGAMENTOS EXTRA - V7
 
   html += '</tbody>';
   tabela.innerHTML = html;
