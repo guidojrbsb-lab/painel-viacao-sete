@@ -146,6 +146,14 @@ tr.dre-subgrupo.oculto{display:none;}
 #uploadBar .btn.btn-perigo:hover{background:var(--red-soft);}
 #uploadStatus{font-size:11.5px;color:var(--muted);flex-basis:100%;}
 .info-badge{display:inline-block;background:var(--azul-soft);color:var(--azul-dark);font-size:11px;font-weight:700;padding:6px 10px;border-radius:var(--radius-sm);margin-bottom:12px;}
+#dreTabela td.pct{color:inherit;font-size:10.5px;border-left:1px dashed var(--border);}
+#dreTabela tr.dre-grupo.dre-cor-azul td.pct,#dreTabela tr.dre-subgrupo.dre-cor-azul td.pct{color:var(--azul);}
+#dreTabela tr.dre-grupo.dre-cor-vermelho td.pct,#dreTabela tr.dre-subgrupo.dre-cor-vermelho td.pct{color:var(--red);}
+#dreTabela tr.dre-receita-liquida td.pct{color:var(--azul);}
+#dreTabela tr.dre-total-op td.pct{color:var(--red);}
+#dreTabela th.pct-h{background:#33508f;font-size:10px;font-weight:500;}
+#dreTabela tr.dre-ebtda td.pct,#dreTabela tr.dre-rl td.pct{color:#000;font-weight:800;font-size:11px;}
+#dreTabela tr.dre-grupo td.pct,#dreTabela tr.dre-receita-liquida td.pct,#dreTabela tr.dre-total-op td.pct{font-weight:700;}
 </style>
 </head>
 <body>
@@ -217,7 +225,7 @@ function _idbPut(conn, chave, valor){
 // o MESMO endpoint api/dados.js (mesmo deploy Vercel do hub GBM), só com
 // setor='bandeira' (adicionado à lista SETORES_VALIDOS).
 // ======================================================================
-let EMBEDDED_DB = {"dreEstrutura":[],"dreValores":{}};
+let EMBEDDED_DB = {"dreEstrutura":[{"grupo":"RECEITA","subgrupos":["Rateio Biilhetagem","Dinheiro (R$)","Subsídio","Propaganda","Outros"]},{"grupo":"IMPOSTO","subgrupos":["ISS"]},{"grupo":"DP (Desp. Pessoal)","subgrupos":["Salários","Rescisões","Décimo Terceiro","FGTS Folha","FGTS Décimo","FGTS Rescisão","INSS Empregado","INSS Desoneração","INSS Rescisão","INSS Décimo","IR funcionário","Férias","TICKET","Ticket Rescisão","Fardamento","Acordo Cível / Multa trânsito"]},{"grupo":"DV (Desp Veículos)","subgrupos":["Diesel","Combustível Viaturas","Lubrificante","Arla","Pneu","Peças / Serviços","Peças / Serviços  sem nota","IPVA / Taxas"]},{"grupo":"ADM / Financ","subgrupos":["Funcionário PJ","Aluguel","Celpe / Compesa / Net","Prestadores (Software, ADV, Cont)","Retençoes (IR/ INSS) PJ","Material Exp, ETE","Seguros","Juros / Tarifas Bancárias","Fundo Fixo e Reembolsos"]},{"grupo":"Diretoria","subgrupos":["DANILO","Reembolsos"]},{"grupo":"Financiamentos","subgrupos":["Máq e Equipamentos","Financiamentos"]},{"grupo":"Gastos Extra Operação","subgrupos":["Advogado DALLE","Gastos V7","Inframob","2D TECH / Capital Agreste"]},{"grupo":"Outros","subgrupos":["Pró-Labore","Compra Terreno","Juros BANESE"]}],"dreValores":{"RECEITA|Rateio Biilhetagem":{"2026-01":589497.78,"2026-02":436960.8,"2026-03":736155.82,"2026-04":651834.2800000001,"2026-05":685558.5800000001,"2026-06":654394.5827354701,"2026-07":704572.8649410643,"2026-08":566533.0179012117,"2026-09":607336.28,"2026-10":606098.246380579,"2026-11":557589.3899999999},"RECEITA|Dinheiro (R$)":{"2026-01":180906,"2026-02":166837,"2026-03":211771,"2026-04":211663,"2026-05":204910,"2026-06":244682,"2026-07":220535,"2026-08":212425,"2026-09":201397,"2026-10":201748,"2026-11":199735},"RECEITA|Subsídio":{"2026-01":117176.19,"2026-02":108603.87,"2026-03":103224.45,"2026-04":128398.31,"2026-05":124443.25,"2026-06":127789.65999999997,"2026-07":177204.2,"2026-08":139409.84,"2026-09":197410.45,"2026-10":180112.89,"2026-11":176680.52000000002},"RECEITA|Propaganda":{"2026-01":18000,"2026-02":18000,"2026-03":18000,"2026-04":18000,"2026-05":18000,"2026-06":18000,"2026-07":18000,"2026-08":18000,"2026-09":18000,"2026-10":18000,"2026-11":18000},"RECEITA|Outros":{"2026-01":28000,"2026-02":8000,"2026-03":500,"2026-05":550,"2026-06":300,"2026-07":1271},"IMPOSTO|ISS":{"2026-01":8435.13,"2026-02":6768.16,"2026-03":6241.03,"2026-04":8085.01,"2026-05":7726.4,"2026-06":7917.27,"2026-07":8047.4,"2026-08":7738.03,"2026-09":7926.08,"2026-10":7594.76,"2026-11":7650.25},"DP (Desp. Pessoal)|Salários":{"2026-01":191175.06,"2026-02":174256.67,"2026-03":167407.63999999998,"2026-04":170258.89,"2026-05":176581.63,"2026-06":172129.88,"2026-07":189837.17,"2026-08":171694.97999999998,"2026-09":177846.25,"2026-10":192645.46000000002,"2026-11":184288.08},"DP (Desp. Pessoal)|Rescisões":{"2026-01":177.5,"2026-02":17907.68,"2026-03":29584.679999999997,"2026-04":8019.06,"2026-05":17812.84,"2026-06":11442.289999999999,"2026-07":0,"2026-08":2262.5,"2026-09":0,"2026-10":0,"2026-11":0},"DP (Desp. Pessoal)|FGTS Folha":{"2026-01":18145.870000000003,"2026-02":17781.25,"2026-03":18267.11,"2026-04":18327.18,"2026-05":19294.11,"2026-06":20374.79,"2026-07":22651.49,"2026-08":25963.52,"2026-09":27064.74,"2026-10":30415.08,"2026-11":31285.9},"DP (Desp. Pessoal)|FGTS Décimo":{"2026-01":5991.65},"DP (Desp. Pessoal)|FGTS Rescisão":{"2026-01":2527.59,"2026-02":5534.86,"2026-03":1068.5,"2026-04":4109.66,"2026-05":1149.47,"2026-06":0,"2026-07":860.95,"2026-08":0,"2026-09":0,"2026-10":0,"2026-11":5757.32},"DP (Desp. Pessoal)|INSS Empregado":{"2026-01":46858.36,"2026-02":58575.65,"2026-03":51676.05,"2026-04":54119.8,"2026-05":54095.6,"2026-06":53946.83,"2026-07":59152.07,"2026-08":60281.79,"2026-09":59503.54,"2026-10":65552.81,"2026-11":64997.96},"DP (Desp. Pessoal)|INSS Desoneração":{"2026-01":15433.86,"2026-02":9468.64,"2026-03":8773.9,"2026-04":11287.68,"2026-05":10817.55,"2026-06":11078.49,"2026-07":11698.68,"2026-08":10958.52,"2026-09":11954.83,"2026-10":11344.59,"2026-11":12137.89},"DP (Desp. Pessoal)|INSS Rescisão":{"2026-01":0,"2026-02":0,"2026-03":0,"2026-04":906.7,"2026-05":0,"2026-06":0,"2026-07":0,"2026-08":0,"2026-09":0,"2026-10":0,"2026-11":0},"DP (Desp. Pessoal)|IR funcionário":{"2026-01":170.86,"2026-02":142.77,"2026-03":0,"2026-04":0,"2026-05":0,"2026-06":186.47,"2026-07":0,"2026-08":223.7,"2026-09":1016.86,"2026-10":1016.86,"2026-11":693.47},"DP (Desp. Pessoal)|Férias":{"2026-01":6990.78,"2026-02":0,"2026-03":0,"2026-04":0,"2026-05":0,"2026-06":2291.27,"2026-07":18111.65,"2026-08":11382.11,"2026-09":11373.54,"2026-10":10894.26,"2026-11":9901.73},"DP (Desp. Pessoal)|TICKET":{"2026-01":28861.5,"2026-02":24861.81,"2026-03":25974.17,"2026-04":26738.190000000002,"2026-05":25865.41,"2026-06":25369.45,"2026-07":27062.21,"2026-08":25816.899999999998,"2026-09":26764.399999999998,"2026-10":28244.750000000004,"2026-11":29517.36},"DP (Desp. Pessoal)|Ticket Rescisão":{"2026-01":0,"2026-02":591.68,"2026-03":295.84000000000003,"2026-04":190.34,"2026-05":568,"2026-06":331.33,"2026-07":0,"2026-08":0,"2026-09":0,"2026-10":0,"2026-11":0},"DP (Desp. Pessoal)|Fardamento":{"2026-01":0,"2026-02":2896,"2026-03":0,"2026-04":0,"2026-05":0,"2026-06":0,"2026-07":0,"2026-08":11961,"2026-09":0,"2026-10":0,"2026-11":0},"DP (Desp. Pessoal)|Acordo Cível / Multa trânsito":{"2026-01":1685,"2026-02":8414.92,"2026-03":9921.25,"2026-04":870.0899999999999,"2026-05":5847.62,"2026-06":6402.44,"2026-07":2467.9400000000005,"2026-08":1763.66,"2026-09":0,"2026-10":1269.55,"2026-11":0},"DV (Desp Veículos)|Diesel":{"2026-01":220045.5,"2026-02":195118,"2026-03":226166.86000000002,"2026-04":264225.05,"2026-05":260632.36000000002,"2026-06":286765,"2026-07":221855.8,"2026-08":250327.88,"2026-09":255042.05999999997,"2026-10":274994.59,"2026-11":271068.57999999996},"DV (Desp Veículos)|Combustível Viaturas":{"2026-01":1647.42,"2026-02":2734.3,"2026-03":3547.42,"2026-04":3347.42,"2026-05":3347.42,"2026-06":3347.2200000000003,"2026-07":3347.42,"2026-08":3347.42,"2026-09":3347.42,"2026-10":3347.42,"2026-11":3347.42},"DV (Desp Veículos)|Lubrificante":{"2026-01":1360.8899999999999,"2026-02":1616.5,"2026-03":0,"2026-04":0,"2026-05":102,"2026-06":882.5,"2026-07":3382.4,"2026-08":0,"2026-09":0,"2026-10":0,"2026-11":0},"DV (Desp Veículos)|Arla":{"2026-01":5799.33,"2026-02":6150,"2026-03":3075,"2026-04":2965,"2026-05":5917.7,"2026-06":2979.5,"2026-07":2450,"2026-08":5100,"2026-09":5100,"2026-10":5915,"2026-11":5100},"DV (Desp Veículos)|Pneu":{"2026-01":775,"2026-02":2720,"2026-03":9067.09,"2026-04":3794.4,"2026-05":3970,"2026-06":1110,"2026-07":500,"2026-08":4125,"2026-09":923,"2026-10":1217.5,"2026-11":300},"DV (Desp Veículos)|Peças / Serviços":{"2026-01":23525.920000000006,"2026-02":5377.35,"2026-03":21416.07,"2026-04":15357.98,"2026-05":26886.66,"2026-06":41806.310000000005,"2026-07":37825.78,"2026-08":29323.83,"2026-09":14140.019999999999,"2026-10":20662.68,"2026-11":28682.67},"DV (Desp Veículos)|Peças / Serviços  sem nota":{"2026-01":0,"2026-02":0,"2026-03":0,"2026-04":0,"2026-05":0,"2026-06":0,"2026-07":0,"2026-08":0,"2026-09":0,"2026-10":1220,"2026-11":680},"DV (Desp Veículos)|IPVA / Taxas":{"2026-01":0,"2026-02":14447.93,"2026-03":21233.34,"2026-04":1603.6000000000001,"2026-05":426.93,"2026-06":554.73,"2026-07":426.93,"2026-08":9229.380000000001,"2026-09":685.53,"2026-10":0,"2026-11":208.09},"ADM / Financ|Funcionário PJ":{"2026-01":8080,"2026-02":6850,"2026-03":6350,"2026-04":6350,"2026-05":6350,"2026-06":6350,"2026-07":6678.8,"2026-08":6678.8,"2026-09":6678.8,"2026-10":6678.8,"2026-11":10208.2},"ADM / Financ|Aluguel":{"2026-01":11494.49,"2026-02":19000,"2026-03":19000,"2026-04":19000,"2026-05":19000,"2026-06":19000,"2026-07":19000,"2026-08":19000,"2026-09":19000,"2026-10":19000,"2026-11":19000},"ADM / Financ|Celpe / Compesa / Net":{"2026-01":4414.699999999999,"2026-02":3255.9900000000002,"2026-03":4021.8500000000004,"2026-04":4060.65,"2026-05":3794.6600000000003,"2026-06":3753.1400000000003,"2026-07":3753.36,"2026-08":3012.3,"2026-09":2982.2000000000003,"2026-10":3752.9300000000003,"2026-11":3144.1600000000003},"ADM / Financ|Prestadores (Software, ADV, Cont)":{"2026-01":22518.73,"2026-02":21718.73,"2026-03":22550.03,"2026-04":23193.22,"2026-05":22671.9,"2026-06":28583.51,"2026-07":28766.36,"2026-08":28366.36,"2026-09":28366.36,"2026-10":29822.559999999998,"2026-11":30332.559999999998},"ADM / Financ|Retençoes (IR/ INSS) PJ":{"2026-01":1621.0700000000002,"2026-02":574.69,"2026-03":893.6800000000001,"2026-04":1420.81,"2026-05":598.47,"2026-06":619.61,"2026-07":839.44,"2026-08":958.98,"2026-09":0,"2026-10":0,"2026-11":223.7},"ADM / Financ|Material Exp, ETE":{"2026-01":1277.13,"2026-02":3457,"2026-03":2616.45,"2026-04":4322,"2026-05":4322.56,"2026-06":12080.48,"2026-07":7024.6900000000005,"2026-08":4904.889999999999,"2026-09":5247.07,"2026-10":7945,"2026-11":11376.58},"ADM / Financ|Seguros":{"2026-01":5672.860000000001,"2026-02":5592.27,"2026-03":472.98,"2026-04":472.98,"2026-05":472.96,"2026-06":356.64,"2026-07":356.64,"2026-08":356.64,"2026-09":356.64,"2026-10":0,"2026-11":356.72},"ADM / Financ|Juros / Tarifas Bancárias":{"2026-01":0,"2026-02":5098,"2026-03":1231.85,"2026-04":457.64,"2026-05":293.32000000000005,"2026-06":1217.79,"2026-07":545.87,"2026-08":213.37,"2026-09":0,"2026-10":0,"2026-11":0},"ADM / Financ|Fundo Fixo e Reembolsos":{"2026-01":1000,"2026-02":1000,"2026-03":1634.95,"2026-04":1500,"2026-05":1500,"2026-06":2025.36,"2026-07":1677.56,"2026-08":1500.8899999999999,"2026-09":1459,"2026-10":2163,"2026-11":1470.1},"Diretoria|DANILO":{"2026-01":12000,"2026-02":12000,"2026-03":12000,"2026-04":12000,"2026-05":12000,"2026-06":12000,"2026-07":12000.01,"2026-08":12000,"2026-09":12000,"2026-10":12000,"2026-11":12000},"Diretoria|Reembolsos":{"2026-01":0,"2026-02":2864.22,"2026-03":3998.55,"2026-04":0,"2026-05":0,"2026-06":1770.5300000000002,"2026-07":0,"2026-08":2489.34,"2026-09":957.37,"2026-10":0,"2026-11":1200},"Financiamentos|Máq e Equipamentos":{"2026-01":9443.11,"2026-02":0,"2026-03":3100,"2026-04":1268.3,"2026-05":7796.51,"2026-06":1649.44,"2026-07":0,"2026-08":0,"2026-09":0,"2026-10":0,"2026-11":0},"Financiamentos|Financiamentos":{"2026-01":245644.31,"2026-02":31406.24,"2026-03":44393.24,"2026-04":489084.9099999999,"2026-05":34730.12,"2026-06":35162.490000000005,"2026-07":435935.74,"2026-08":34730.12,"2026-09":28327.83,"2026-10":266327.82999999996,"2026-11":277327.82999999996},"Gastos Extra Operação|Advogado DALLE":{"2026-01":0,"2026-02":0,"2026-03":20663.68,"2026-11":0},"Gastos Extra Operação|Gastos V7":{"2026-04":4263.33,"2026-05":25248,"2026-06":26778.86,"2026-07":-52522,"2026-08":19690.38,"2026-09":-19690.38,"2026-11":0},"Gastos Extra Operação|Inframob":{"2026-03":1745.72,"2026-07":500,"2026-08":536,"2026-10":22000,"2026-11":0},"Gastos Extra Operação|2D TECH / Capital Agreste":{"2026-03":3115.47,"2026-05":7670.7,"2026-11":0},"Outros|Pró-Labore":{"2026-01":80000,"2026-02":80000,"2026-03":80000,"2026-04":80000,"2026-05":80000,"2026-06":40000,"2026-07":80000,"2026-08":80000,"2026-09":20000,"2026-10":20000,"2026-11":20000},"Outros|Compra Terreno":{"2026-01":87000,"2026-02":92252.38},"Outros|Juros BANESE":{"2026-09":115000,"2026-10":-115000,"2026-12":-115000}}};   // DRE_BANDEIRA_atualizado (05/12/2026)
 const MODO_PUBLICO = !!EMBEDDED_DB;
 const SYNC_TOKEN = 'Mabd3cjIMNLuRWQuspNPGx38-KlcFk_N';
 const API_BASE = 'https://indicadoresv7.vercel.app';
@@ -253,7 +261,11 @@ async function loadDB(){
   if(EMBEDDED_DB){ DB = EMBEDDED_DB; _normalizarBandeira();
     try{
       const resp = await fetch(API_BASE + '/api/dados?setor=bandeira', {cache:'no-store'});
-      if(resp.ok){ const dadosNuvem = await resp.json(); if(dadosNuvem){ DB = dadosNuvem; _normalizarBandeira(); } }
+      if(resp.ok){ const dadosNuvem = await resp.json(); if(dadosNuvem){
+        // a nuvem só substitui a base embutida se trouxer mês MAIS NOVO (evita sobrescrever a planilha atualizada com dado antigo)
+        const _ult = d=>Object.values((d&&d.dreValores)||{}).reduce((mx,pm)=>Object.keys(pm||{}).reduce((m2,k)=>k>m2?k:m2,mx),'');
+        if(_ult(dadosNuvem) > _ult(EMBEDDED_DB)){ DB = dadosNuvem; _normalizarBandeira(); }
+      } }
     }catch(e){ console.warn('Não foi possível buscar dados ao vivo, mostrando o último publicado:', e); }
     return;
   }
@@ -513,70 +525,58 @@ function renderDRE(){
     '<div class="kpi"><div class="lbl">Lucro Líquido (RL)</div><div class="val">'+fmtR$(somaRL)+'</div><div class="sub">'+pct(somaRL,somaReceita)+' da receita</div></div>'+
     '<div class="kpi"><div class="lbl">Caixa do Mês (saldo)</div><div class="val">'+fmtR$(somaCaixa)+'</div><div class="sub">RL - Investimento/Distribuição</div></div>';
 
-  // --- Cabeçalho da tabela ---
+  // --- Cabeçalho da tabela: cada mês traz uma coluna "%" ao lado (peso sobre a RECEITA TOTAL do mês,
+  //     igual à planilha DRE_Caixa); EBTDA e RL usam a receita já descontado o ISS (C12-C15) ---
   let thead = '<tr><th>DISCRIMINAÇÃO</th>';
-  meses.forEach(m=>{ const [a,mm]=m.split('-'); thead += '<th>'+MESES_PT[Number(mm)-1]+'/'+a.slice(2)+'</th>'; });
-  thead += '<th class="dre-resumo">TOTAL</th><th class="dre-resumo">MÉDIA</th></tr>';
+  meses.forEach(m=>{ const [a,mm]=m.split('-'); thead += '<th>'+MESES_PT[Number(mm)-1]+'/'+a.slice(2)+'</th><th class="pct-h">%</th>'; });
+  thead += '<th class="dre-resumo">TOTAL</th><th class="pct-h">%</th><th class="dre-resumo">MÉDIA</th></tr>';
   document.getElementById('dreTabela').querySelector('thead').innerHTML = thead;
-
-  function linhaValores(valoresPorMes){
-    let tds = '';
-    let soma=0;
+  const baseBruta = m=>calc[m].totalReceita, baseLiq = m=>calc[m].receitaMenosImposto;
+  const somaBase = f=>meses.reduce((s,m)=>s+f(m),0);
+  function fmtPct1(v){ if(!isFinite(v)) return '-'; const s=(v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'; return v<0?'<span class="valor-neg">'+s+'</span>':s; }
+  // base: função que devolve a base do % de cada mês (null = sem %); dec: casas decimais do %
+  function linhaValores(valoresPorMes, base, dec){
+    let tds = '', soma=0;
+    const fp = dec===2 ? fmtPct : fmtPct1;
     meses.forEach(m=>{
-      const v = valoresPorMes(m);
-      tds += '<td>'+fmtR$(v)+'</td>';
+      const v = valoresPorMes(m), b = base ? base(m) : 0;
+      tds += '<td>'+fmtR$(v)+'</td><td class="pct">'+(base && b ? fp(v/b) : '-')+'</td>';
       soma += v;
     });
-    const media = mesesFechadosQtd ? soma/mesesFechadosQtd : 0;
-    tds += '<td class="dre-resumo">'+fmtR$(soma)+'</td><td class="dre-resumo">'+fmtR$(media)+'</td>';
+    const media = mesesFechadosQtd ? soma/mesesFechadosQtd : 0, bt = base ? somaBase(base) : 0;
+    tds += '<td class="dre-resumo">'+fmtR$(soma)+'</td><td class="pct">'+(base && bt ? fp(soma/bt) : '-')+'</td><td class="dre-resumo">'+fmtR$(media)+'</td>';
     return tds;
   }
   function linhaGrupo(grupo, label){
     const recolhido = _dreGruposRecolhidos.has(grupo);
     const seta = '<span class="seta">&#9660;</span>';
-    // Sem mais cor de fundo por Centro de Custo (removida em 2026-10-01) -- só a classe
-    // de cor de texto (azul pra Receita, vermelho pras demais rubricas) na célula da
-    // Discriminação, sempre visível (recolhido ou aberto). Ver _corTextoGrupo().
     const classeCorGrupo = _corTextoGrupo(grupo);
     let html = '<tr class="dre-grupo '+classeCorGrupo+(recolhido?' recolhido':'')+'" onclick="_toggleGrupo(\''+grupo.replace(/'/g,"\\'")+'\')"><td>'+seta+' '+(label||grupo)+'</td>'+
-      linhaValores(m=>_valorGrupoMes(grupo,m))+'</tr>';
+      linhaValores(m=>_valorGrupoMes(grupo,m), baseBruta)+'</tr>';
     const bloco = DB.dreEstrutura.find(b=>b.grupo===grupo);
     if(bloco){
       bloco.subgrupos.forEach(sg=>{
         html += '<tr class="dre-subgrupo '+classeCorGrupo+(recolhido?' oculto':'')+'"><td>'+sg+'</td>'+
-          linhaValores(m=>(DB.dreValores[grupo+'|'+sg]||{})[m]||0)+'</tr>';
+          linhaValores(m=>(DB.dreValores[grupo+'|'+sg]||{})[m]||0, baseBruta)+'</tr>';
       });
     }
     return html;
   }
 
   let corpo = '';
-  // RECEITA
   GRUPOS_RECEITA.forEach(g=> corpo += linhaGrupo(g));
-  // IMPOSTO, depois a linha calculada RECEITA LÍQUIDA (Receita - Impostos) -- pedido do
-  // usuário em 2026-10-01, inserida logo abaixo de Impostos, antes das demais despesas
-  // operacionais (DP, DV, ADM, DIR). Mesmo padrão visual da linha RECEITA (fundo branco,
-  // texto azul), confirmado com o usuário.
   corpo += linhaGrupo('IMPOSTO');
-  corpo += '<tr class="dre-receita-liquida"><td>RECEITA LÍQUIDA</td>'+linhaValores(m=>calc[m].receitaMenosImposto)+'</tr>';
-  // Demais despesas operacionais (DP, DV, ADM, DIR) + total combinado
+  corpo += '<tr class="dre-receita-liquida"><td>RECEITA LÍQUIDA</td>'+linhaValores(m=>calc[m].receitaMenosImposto, baseBruta)+'</tr>';
   GRUPOS_DESPESA_OP.slice(1).forEach(g=> corpo += linhaGrupo(g));
-  corpo += '<tr class="dre-total-op"><td>CUSTO TOTAL</td>'+linhaValores(m=>calc[m].totalDespesaOpSemImposto)+'</tr>';
-  // EBTDA
-  corpo += '<tr class="dre-ebtda"><td>EBTDA</td>'+linhaValores(m=>calc[m].ebtda)+'</tr>';
-  corpo += '<tr class="dre-pct"><td>%</td>'+meses.map(m=>'<td>'+pct(calc[m].ebtda,calc[m].receitaMenosImposto)+'</td>').join('')+
-    '<td class="dre-resumo">'+pct(somaEBTDA, meses.reduce((s,m)=>s+calc[m].receitaMenosImposto,0))+'</td><td class="dre-resumo">-</td></tr>';
-  // FINANC / EXTRA
+  corpo += '<tr class="dre-total-op"><td>CUSTO TOTAL</td>'+linhaValores(m=>calc[m].totalDespesaOpSemImposto, baseBruta)+'</tr>';
+  // EBTDA e RL: % na própria linha (como na planilha), sobre a receita líquida do ISS
+  corpo += '<tr class="dre-ebtda"><td>EBTDA</td>'+linhaValores(m=>calc[m].ebtda, baseLiq, 2)+'</tr>';
   GRUPOS_FINANC.forEach(g=> corpo += linhaGrupo(g));
   GRUPOS_EXTRA.forEach(g=> corpo += linhaGrupo(g));
-  // RL (Lucro)
-  corpo += '<tr class="dre-rl"><td>RL (Lucro Líquido)</td>'+linhaValores(m=>calc[m].rl)+'</tr>';
-  corpo += '<tr class="dre-pct"><td>%</td>'+meses.map(m=>'<td>'+pct(calc[m].rl,calc[m].receitaMenosImposto)+'</td>').join('')+
-    '<td class="dre-resumo">'+pct(somaRL, meses.reduce((s,m)=>s+calc[m].receitaMenosImposto,0))+'</td><td class="dre-resumo">-</td></tr>';
-  // Posição de Caixa (destacado, mas dentro da mesma tabela)
-  corpo += '<tr class="dre-bloco-titulo"><td colspan="'+(meses.length+3)+'">Posição de Caixa</td></tr>';
+  corpo += '<tr class="dre-rl"><td>RL (Lucro Líquido)</td>'+linhaValores(m=>calc[m].rl, baseLiq, 2)+'</tr>';
+  corpo += '<tr class="dre-bloco-titulo"><td colspan="'+(meses.length*2+4)+'">Posição de Caixa</td></tr>';
   GRUPOS_INVESTIMENTO.forEach(g=> corpo += linhaGrupo(g, 'Investimento / Distribuição'));
-  corpo += '<tr class="dre-caixa-mes"><td>CAIXA DO MÊS</td>'+linhaValores(m=>calc[m].caixaMes)+'</tr>';
+  corpo += '<tr class="dre-caixa-mes"><td>CAIXA DO MÊS</td>'+linhaValores(m=>calc[m].caixaMes, null)+'</tr>';
 
   document.getElementById('dreTabela').querySelector('tbody').innerHTML = corpo;
 }
