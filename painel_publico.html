@@ -872,7 +872,8 @@ function _reaplicarRedirecionamentosConvenio(){
       }
       // Redirect só de convênio (ver REDIRECIONAMENTOS_CONVENIO_SOMENTE) -- não mexe
       // no bilheteiro, só troca o convênio dos itens já salvos.
-      const novoConvenio = REDIRECIONAMENTOS_CONVENIO_SOMENTE[item.bilhete];
+      // chave 'bilhete@AAAA-MM-DD' (por dia de serviço) tem prioridade -- usada quando o mesmo código de bilhete se repete em datas diferentes (ex.: V7003-470/474)
+      const novoConvenio = REDIRECIONAMENTOS_CONVENIO_SOMENTE[item.bilhete+'@'+d] || REDIRECIONAMENTOS_CONVENIO_SOMENTE[item.bilhete];
       if(novoConvenio && item.convenio !== novoConvenio){
         item.convenio = novoConvenio;
         mudouAlgo = true;
@@ -920,7 +921,7 @@ function _reaplicarExclusoesConvenio(){
       const item = lista[i];
       if(!item || !item.bilhete) continue;
       const partes = String(item.bilhete).split('/');
-      if(!partes.some(p=>EXCLUSOES_BILHETE.has(p))) continue;
+      if(!partes.some(p=>EXCLUSOES_BILHETE.has(p) || EXCLUSOES_BILHETE.has(p+'@'+d))) continue;   // 'bilhete@AAAA-MM-DD' = exclusão só naquele dia (códigos que se repetem)
       lista.splice(i,1);
       mudouAlgo = true;
     }
@@ -2504,6 +2505,75 @@ const REDIRECIONAMENTOS_BILHETE = {
 // o pedido é só "mover estes bilhetes de convênio X pra Y", sem informação de qual
 // bilheteiro vendeu cada um.
 const REDIRECIONAMENTOS_CONVENIO_SOMENTE = {
+  // Pedido do usuário em 2026-12-02 (2ª leva): 6 bilhetes de URUÇUÍ SAÚDE (03/11/2026: @-3500, @-3501, @-3577, @-3658, @-3746, @-3753) transferidos pra PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL (pontual, sem mudar regra).
+  '@-3500': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  '@-3501': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  '@-3577': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  '@-3658': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  '@-3746': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  '@-3753': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  // Pedido do usuário em 2026-12-02: 10 bilhetes de URUÇUÍ SAÚDE (02-03/11/2026: @-2433, V7003-547, 573, 574, 599, 625, 629, 639, @-2958, @-3465) transferidos pra PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL (pontual; V7003 com chave por data p/ não colidir com códigos repetidos).
+  '@-2433': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  'V7003-547@2026-11-02': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  'V7003-573@2026-11-02': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  'V7003-574@2026-11-02': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  'V7003-599@2026-11-02': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  'V7003-625@2026-11-02': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  'V7003-629@2026-11-02': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  'V7003-639@2026-11-02': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  '@-2958': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  '@-3465': 'PREFEITURA DE URUÇUÍ ASSISTÊNCIA SOCIAL',
+  // Pedido do usuário em 2026-12-02: @-8993 (SARAH CRISTINA OLIVEIRA DOS SANTOS, Floriano x Teresina, 25/11/2026) transferido de URUCUI ASSISTÊNCIA SOCIAL WS pra PREFEITURA DE URUÇUÍ WSV (junto com os 5 acima, redirecionados de WS pra WSV).
+  '@-8993': 'PREFEITURA DE URUÇUÍ WSV',
+  // Pedido do usuário em 2026-12-01 (3ª leva): 6 bilhetes de URUÇUÍ SAÚDE (Uruçuí x Floriano, 26-30/11/2026: V7003-470, V7003-474, @-9725, V7003-2134, V7003-2135, V7003-2136) transferidos pra PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS (pontual, sem mudar regra).
+  // V7003-470/474 se repetem em datas diferentes: o redirecionamento pra WS vale só p/ 26/11; os de 02/11 (474) e 04/11 (470) vão pra CURIMATÁ (pedido do usuário em 2026-12-02).
+  'V7003-470@2026-11-26': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  'V7003-474@2026-11-26': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  'V7003-474@2026-11-02': 'PREFEITURA DE CURIMATÁ',
+  'V7003-470@2026-11-04': 'PREFEITURA DE CURIMATÁ',
+  '@-9725': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  'V7003-2134': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  'V7003-2135': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  'V7003-2136': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  // Pedido do usuário em 2026-12-01 (2ª leva): 3 bilhetes de URUÇUÍ SAÚDE (Floriano x Uruçuí, 24-25/11/2026: @-8874, @-8875, @-8572) transferidos pra PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS (pontual, sem mudar regra).
+  '@-8874': 'PREFEITURA DE URUÇUÍ WSV',   // 2026-12-02: WS -> WSV (pedido do usuário)
+  '@-8875': 'PREFEITURA DE URUÇUÍ WSV',   // 2026-12-02: WS -> WSV (pedido do usuário)
+  '@-8572': 'PREFEITURA DE URUÇUÍ WSV',   // 2026-12-02: WS -> WSV (pedido do usuário)
+  // Pedido do usuário em 2026-12-01: 10 bilhetes de URUÇUÍ SAÚDE (Floriano x Uruçuí, 11-23/11/2026: @-5641, @-5642, V7003-311, @-7328, @-7845, @-8310, V7003-1884, @-8240, V7003-1822, V7003-1823) transferidos pra PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS (pontual, sem mudar regra).
+  '@-5641': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  '@-5642': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  'V7003-311': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  '@-7328': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  '@-7845': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  '@-8310': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  'V7003-1884': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  '@-8240': 'PREFEITURA DE URUCUI ASSISTÊNCIA SOCIAL WS',
+  'V7003-1822': 'PREFEITURA DE URUÇUÍ WSV',   // 2026-12-02: WS -> WSV (pedido do usuário)
+  'V7003-1823': 'PREFEITURA DE URUÇUÍ WSV',   // 2026-12-02: WS -> WSV (pedido do usuário)
+  // Pedido do usuário em 2026-12-01 (2ª leva): 12 bilhetes de URUÇUÍ SAÚDE (02/11/2026: @-2434, @-3744, @-3808, V7003-126, V7003-127, V7003-145, V7003-168, V7003-529, V7003-530, V7003-544, V7003-545, V7003-546) transferidos pra PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO (pontual, sem mudar regra).
+  '@-2434': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  '@-3744': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  '@-3808': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-126': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-127': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-145': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-168': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-529': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-530': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-544': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-545': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-546': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  // Pedido do usuário em 2026-12-01: 10 bilhetes de URUÇUÍ SAÚDE (01-02/11/2026: @-3651, @-3652, @-3493, @-3494, @-3630, V7003-159, V7003-160, V7003-627, @-1681, @-1685) transferidos pra PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO (pontual, sem mudar regra).
+  '@-3651': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  '@-3652': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  '@-3493': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  '@-3494': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  '@-3630': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-159': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-160': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  'V7003-627': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  '@-1681': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
+  '@-1685': 'PREFEITURA DE URUÇUÍ ADMINISTRAÇÃO',
   // Pedido do usuário em 2026-11-28: bilhetes @-9646/@-9647 (Teresina x Barão de Grajaú) e @-9648/@-9649 (Barão de Grajaú x São Raimundo Nonato), TARCIANE DA SILVA FERREIRA e JESSICA DE SOUSA SILVA, 26/11/2026, transferidos de URUÇUÍ SAÚDE pra PREFEITURA DE SÃO RAIMUNDO NONATO (pontual).
   '@-9646': 'PREFEITURA DE SÃO RAIMUNDO NONATO',
   '@-9647': 'PREFEITURA DE SÃO RAIMUNDO NONATO',
@@ -2883,6 +2953,50 @@ function _reaplicarCorrecoesTrechoConvenio(){
 // pelo NÚMERO INDIVIDUAL do bilhete, mesmo quando ele aparece mesclado com outro(s) por
 // escala (ex.: "146070/145801/71056") -- ver _reaplicarExclusoesConvenio.
 const EXCLUSOES_BILHETE = new Set([
+  // Convênio PREFEITURA DE REDENÇÃO DO GURGUÉIA (03/11/2026, Redenção do Gurguéia x Teresina, R$215,00): V7003-762 (ITURIELA DA SILVA NOGUEIRA) -- pedido do usuário em 2026-12-03 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-762@2026-11-03',
+  // Convênio PREFEITURA DE AVELINO LOPES (02/11/2026, Avelino Lopes x Teresina, R$161,33): V7003-535 (ODINELIO GONCALVES) e V7003-615 (IZANGELA ALVES) -- pedido do usuário em 2026-12-03 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-535@2026-11-02', 'V7003-615@2026-11-02',
+  // Convênio FAZENDA RIBEIRÃO (06-09/11/2026, R$220,00, ARNALDO VIEIRA DA COSTA): V7003-822/V7002-110 (06/11) e @-5036/@-5037 (09/11) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-822@2026-11-06', '@-5036', '@-5037',
+  // Convênio PREFEITURA DE PORTO ALEGRE (02/11/2026, Marcos Parente x Teresina, R$140,00): V7003-568 (LUCIANO GUIMARAES DA ROCHA) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-568@2026-11-02',
+  // Convênio PREFEITURA DE ANTONIO ALMEIDA (01-04/11/2026, Antônio Almeida x Teresina, R$130,00): V7003-622 (01/11), 658 e 659 (02/11), 814 (04/11) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-622@2026-11-01', 'V7003-658@2026-11-02', 'V7003-659@2026-11-02', 'V7003-814@2026-11-04',
+  // Convênio PREFEITURA DE REDENÇÃO DO GURGUÉIA (03/11/2026, Redenção do Gurguéia x Teresina, R$215,00): V7003-718, 724, 725, 755 -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-718@2026-11-03', 'V7003-724@2026-11-03', 'V7003-725@2026-11-03', 'V7003-755@2026-11-03',
+  // Convênio PREFEITURA DE CURRAIS (04/11/2026, Bom Jesus x Teresina, R$185,00): V7003-846 (HYANCA SOUSA FARIAS) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-846@2026-11-04',
+  // Convênio PREFEITURA DE CURRAIS (02-03/11/2026, Bom Jesus x Teresina, R$185,00): V7003-370/V7002-54, 371/55, 669/91, 670/92, 671/93 (02/11); @-4035/4037, @-4036/4038, V7003-737/V7002-98, 768/99, 769/100 (03/11) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (V7003 com chave por data), sem alterar regra de negócio.
+  'V7003-370@2026-11-02', 'V7003-371@2026-11-02', 'V7003-669@2026-11-02', 'V7003-670@2026-11-02', 'V7003-671@2026-11-02', '@-4035', '@-4037', '@-4036', '@-4038', 'V7003-737@2026-11-03', 'V7003-768@2026-11-03', 'V7003-769@2026-11-03',
+  // Convênio FAZENDA PROGRESSO (03/11/2026, Baixa Grande do Ribeiro x Fazenda Progresso, R$95,00): V7003-666/V7002-90 (NENMUEL VIANA DE OLIVEIRA) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-666@2026-11-03',
+  // Convênio FAZENDA PROGRESSO (01-19/11/2026, R$145,00): @-3048, @-3661, @-4088, @-4141, @-4705, V7003-350 e V7003-380 (19/11) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (V7003 com chave por data), sem alterar regra de negócio.
+  '@-3048', '@-3661', '@-4088', '@-4141', '@-4705', 'V7003-350@2026-11-19', 'V7003-380@2026-11-19',
+  // Convênio DPL CONSTRUÇÕES (02/11/2026, Monte Alegre do Piauí x Floriano, R$130,00): V7003-633 (LUIS PEREIRA DA SILVA) e V7003-635 (STILA SOUSA ROSAL) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-633@2026-11-02', 'V7003-635@2026-11-02',
+  // Convênio PREFEITURA DE SÃO RAIMUNDO NONATO (02/11/2026, São Raimundo Nonato x Teresina, R$135,17): @-2639 (LUCINEIDE DA SILVA) -- pedido do usuário em 2026-12-02 pra exclusão definitiva, sem alterar regra de negócio.
+  '@-2639',
+  // Convênio PREFEITURA DE SÃO RAIMUNDO NONATO (02/11/2026, R$135,17): @-3757/3758, V7003-696/V7002-96, V7003-663/V7002-89 -- pedido do usuário em 2026-12-02 pra exclusão definitiva (V7003 com chave por data), sem alterar regra de negócio.
+  '@-3757', '@-3758', 'V7003-696@2026-11-02', 'V7003-663@2026-11-02',
+  // Convênio PREFEITURA DE SÃO RAIMUNDO NONATO (01-03/11/2026, R$135,17): 22 bilhetes/escalas (@-3276/3277, @-3112/3113/3114, V7003-552, V7003-575, @-2927/2930, @-2928/2931, @-2929/2932, V7003-567/V7002-69, V7003-672, @-3355/3356, @-3435/3437, @-3436/3438, @-3672/3674, @-3673/3675, @-3771/3772, @-3886/3888, @-3887/3889, @-3921/3924, @-3922/3925, @-3923/3926) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (V7003 com chave por data), sem alterar regra de negócio.
+  '@-3276', '@-3277', '@-2927', '@-2930', '@-2928', '@-2931', '@-2929', '@-2932', '@-3355', '@-3356', '@-3435', '@-3437', '@-3436', '@-3438', '@-3672', '@-3674', '@-3673', '@-3675', '@-3771', '@-3772', '@-3886', '@-3888', '@-3887', '@-3889', '@-3921', '@-3924', '@-3922', '@-3925', '@-3923', '@-3926', '@-3112', '@-3113', '@-3114', 'V7003-552@2026-11-01', 'V7003-575@2026-11-01', 'V7003-567@2026-11-02', 'V7003-672@2026-11-02',
+  // Convênio PREFEITURA DE SÃO RAIMUNDO NONATO (02-29/11/2026): 26 bilhetes/escalas (@-3271/3273, @-3272/3274, @-4504/4505, @-3952, @-3953, @-4393, @-5651/5652, @-7059/7060, @-6053, @-7085, @-8150, @-8721/8722, @-9857, @-9262, @-4215/4217, @-4216/4218, @-3979, @-3980, @-3958/3960, @-3959/3961, V7003-827/V7002-111, V7003-828/V7002-112, V7003-830/V7002-113) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (V7003 com chave por data), sem alterar regra de negócio.
+  '@-3271', '@-3273', '@-3272', '@-3274', '@-4504', '@-4505', '@-3952', '@-3953', '@-4393', '@-5651', '@-5652', '@-7059', '@-7060', '@-6053', '@-7085', '@-8150', '@-8721', '@-8722', '@-9857', '@-9262', '@-4215', '@-4217', '@-4216', '@-4218', '@-3979', '@-3980', '@-3958', '@-3960', '@-3959', '@-3961', 'V7003-827@2026-11-06', 'V7003-828@2026-11-06', 'V7003-830@2026-11-08',
+  // Convênio PREFEITURA DE CURIMATÁ (01-02/11/2026): V7003-653/654 (escalas c/ V7002-87/88), 581, 582, 652 (01/11) e 474, 475, 476, 481, 482 (02/11) -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-653@2026-11-01', 'V7003-654@2026-11-01', 'V7003-581@2026-11-01', 'V7003-582@2026-11-01', 'V7003-652@2026-11-01', 'V7003-474@2026-11-02', 'V7003-475@2026-11-02', 'V7003-476@2026-11-02', 'V7003-481@2026-11-02', 'V7003-482@2026-11-02',
+  // Convênio PREFEITURA DE URUÇUÍ SAÚDE (03/11/2026, Uruçuí x Teresina): V7003-187, V7003-536 -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-187@2026-11-03', 'V7003-536@2026-11-03',
+  // Convênio PREFEITURA DE URUÇUÍ SAÚDE (04/11/2026, Uruçuí x Teresina): V7003-692, 702, 703, 713, 714, 719, 728, 729, 730, 756, 758, 759 -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data), sem alterar regra de negócio.
+  'V7003-692@2026-11-04', 'V7003-702@2026-11-04', 'V7003-703@2026-11-04', 'V7003-713@2026-11-04', 'V7003-714@2026-11-04', 'V7003-719@2026-11-04', 'V7003-728@2026-11-04', 'V7003-729@2026-11-04', 'V7003-730@2026-11-04', 'V7003-756@2026-11-04', 'V7003-758@2026-11-04', 'V7003-759@2026-11-04',
+  // Convênio PREFEITURA DE URUÇUÍ SAÚDE (03/11/2026): @-3936, @-3956, @-3992, @-3993, @-4073, @-4074, V7003-120, 121, 131, 138 -- pedido do usuário em 2026-12-02 pra exclusão definitiva (V7003 com chave por data), sem alterar regra de negócio.
+  '@-3936', '@-3956', '@-3992', '@-3993', '@-4073', '@-4074', 'V7003-120@2026-11-03', 'V7003-121@2026-11-03', 'V7003-131@2026-11-03', 'V7003-138@2026-11-03',
+  // Convênio PREFEITURA DE URUÇUÍ SAÚDE (03/11/2026, Uruçuí x Teresina): V7003-664, 698, 699, 700, 701, 704, 705, 706, 708, 709, 716, 717 -- pedido do usuário em 2026-12-02 pra exclusão definitiva (chave por data, sem alterar regra de negócio).
+  'V7003-664@2026-11-03', 'V7003-698@2026-11-03', 'V7003-699@2026-11-03', 'V7003-700@2026-11-03', 'V7003-701@2026-11-03', 'V7003-704@2026-11-03', 'V7003-705@2026-11-03', 'V7003-706@2026-11-03', 'V7003-708@2026-11-03', 'V7003-709@2026-11-03', 'V7003-716@2026-11-03', 'V7003-717@2026-11-03',
+  // Convênio PREFEITURA DE URUÇUÍ SAÚDE (03/11/2026, Teresina x Uruçuí): @-3792, @-3793, @-3794, @-3803, @-3804, @-3891, @-3892, @-3893, @-3894, @-3935 -- pedido do usuário em 2026-12-02 pra exclusão definitiva, sem alterar nenhuma regra de negócio.
+  '@-3792', '@-3793', '@-3794', '@-3803', '@-3804', '@-3891', '@-3892', '@-3893', '@-3894', '@-3935',
+  // Convênio VOUCHER (nov/2026): 3-7668, 3-8642, 2-4706, 2-4710, 2-8123, 2-8017, 3-15160 (bilhetes sem convênio) -- pedido do usuário em 2026-12-01 pra exclusão definitiva, sem alterar nenhuma regra de negócio.
+  '3-7668', '3-8642', '2-4706', '2-4710', '2-8123', '2-8017', '3-15160',
   // Convênio PREFEITURA DE URUÇUÍ SAÚDE (01/10/2026): 172720 (MANOEL PEREIRRA DE BRITO), 172721 (JUCIENE DA S BRITO), 172752 (FLORACI RIBEIRO DA SILVA),
   // 172753 (MARCELA RIBEIRO SOBRINHO) -- pedido do usuário em 2026-11-04 pra exclusão definitiva, sem alterar nenhuma regra de negócio.
   '172720', '172721', '172752', '172753',
@@ -3011,6 +3125,14 @@ const EXCLUSOES_BILHETE = new Set([
 // prioridade sobre a busca em REGRAS_VALOR_CONVENIO (mesma lógica de
 // ESCALAS_MANUAIS_BILHETE/valorCobradoManual, mas pra bilhete avulso).
 const CORRECOES_VALOR_BILHETE = {
+  // Pedido do usuário em 2026-12-02: V7003-720 (JEISON DE SOUSA PARAGUAI, Redenção do Gurguéia x Brasília, 03/11/2026) = R$245,00 -- pontual, chave por data.
+  'V7003-720@2026-11-03': 245.00,
+  // Pedido do usuário em 2026-12-02: V7003-693/V7002-94 (THAYLA CAROLINE SANTOS MIRANDA, Bom Jesus x Teresina, 03/11/2026, Currais) = R$180,00 -- pontual, chave por data (a exclusão pedida antes foi desfeita).
+  'V7003-693/V7002-94@2026-11-03': 180.00,
+  // Pedido do usuário em 2026-12-02: V7003-537 (VICTOR GABRIEL LEITE DE CARVALHO, Uruçuí x Teresina, 03/11/2026, Uruçuí Saúde) = R$161,00 -- pontual, chave por data.
+  'V7003-537@2026-11-03': 161.00,
+  // Pedido do usuário em 2026-12-02: @-8993 (SARAH CRISTINA OLIVEIRA DOS SANTOS, Floriano x Teresina, 25/11/2026, URUÇUÍ WSV) = R$97,00 -- pontual.
+  '@-8993': 97.00,
   // Pedido do usuário em 2026-12-01: @-9600 (LOURILANY BALDOINO DE CASTRO, Barão de Grajaú x São Raimundo Nonato, 28/11/2026, venda isolada) = R$107,33 (regra do convênio) -- pontual.
   '@-9600': 107.33,
   // Pedido do usuário em 2026-11-28: escalas Teresina x São Raimundo Nonato @-9646/@-9648 (TARCIANE) e @-9647/@-9649 (JESSICA), 26/11/2026 = R$135,17 (convênio) -- pontual.
@@ -3568,7 +3690,7 @@ const REGRAS_VALOR_CONVENIO = {
       { cidades: ['TERESINA','AVELINO LOPES'], valor: 191.90, vigenciaAte: '2026-09-30' },
       // Pedido do usuário em 2026-11-01: Teresina x Avelino Lopes (ida e volta) passa a R$161,33 de 01/10/2026 em diante.
       // forcarSistema: vale também para os bilhetes do sistema novo (a partir de 16/10), que normalmente usam o valor do relatório.
-      { cidades: ['TERESINA','AVELINO LOPES'], valor: 161.33, vigenciaDesde: '2026-10-01', forcarSistema: true },
+      { cidades: ['TERESINA','AVELINO LOPES'], valor: 161.33, vigenciaDesde: '2026-10-01', forcarSistema: true, forcarNov: true },   // 2026-12-01: forcarNov -- vale sobre o valor do relatório também de 01/11 em diante
       // Bilhetes RODRIGO LOPES (176833, 176838, 83614), confirmados pelo usuário em 2026-10-07.
       { cidades: ['AVELINO LOPES','BOM JESUS'], valor: 70.00 },
       { cidades: ['BOM JESUS','BARAO DE GRAJAU'], valor: 85.00 },
@@ -3610,22 +3732,26 @@ const REGRAS_VALOR_CONVENIO = {
     sinonimosCidade: { 'TIMON': 'TERESINA' },
     sinonimosExibicao: { 'TIMON': 'TERESINA - PI' },
     rotas: [
-      { cidades: ['TERESINA','BOM JESUS'], valor: 185.00 },
+      // 2026-12-01 (pedido do usuário): Bom Jesus x Teresina = R$185,00 vale também sobre o valor do relatório (forcarNov), de 01/11/2026 em diante.
+      { cidades: ['TERESINA','BOM JESUS'], valor: 185.00, forcarNov: true },
       // Confirmado pelo usuário em 2026-08-20.
       { cidades: ['BOM JESUS','FLORIANO'], valor: 120.00 },
       // Confirmado pelo usuário em 2026-08-27.
       { cidades: ['CRISTINO CASTRO','TERESINA'], valor: 170.00 },
       // Bilhete FABRICIO LOPES BARJUD (79608), confirmado pelo usuário em 2026-09-21.
-      { cidades: ['BARAO DE GRAJAU','BOM JESUS'], valor: 120.00 },
+      { cidades: ['BARAO DE GRAJAU','BOM JESUS'], valor: 120.00, vigenciaAte: '2026-10-31' },
+      // Pedido do usuário em 2026-12-01: de 01/11/2026 em diante, Barão de Grajaú x Bom Jesus = R$95,00 (valor do relatório passa a ser o da regra).
+      { cidades: ['BARAO DE GRAJAU','BOM JESUS'], valor: 95.00, vigenciaDesde: '2026-11-01', forcarNov: true },
     ],
   },
   'FAZENDA RIBEIRÃO': {
     sinonimosCidade: { 'TIMON': 'TERESINA', 'BENEDITO LEITE': 'URUCUI' },
     sinonimosExibicao: { 'TIMON': 'TERESINA - PI', 'BENEDITO LEITE': 'URUCUI - PI' },
     rotas: [
-      { cidades: ['TERESINA','BAIXA GRANDE DO RIBEIRO'], valor: 220.00 },
-      { cidades: ['BAIXA GRANDE DO RIBEIRO','URUCUI'], valor: 60.00 },
-      { cidades: ['BAIXA GRANDE DO RIBEIRO','SEBASTIAO LEAL'], valor: 80.00 },
+      // 2026-12-02 (pedido do usuário): os trechos que já têm valor definido passam a valer sobre o valor do relatório de 01/11 em diante (forcarNov).
+      { cidades: ['TERESINA','BAIXA GRANDE DO RIBEIRO'], valor: 220.00, forcarNov: true },
+      { cidades: ['BAIXA GRANDE DO RIBEIRO','URUCUI'], valor: 60.00, forcarNov: true },
+      { cidades: ['BAIXA GRANDE DO RIBEIRO','SEBASTIAO LEAL'], valor: 80.00, forcarNov: true },
       { cidades: ['BAIXA GRANDE DO RIBEIRO','BERTOLINIA'], valor: 90.00 },
       { cidades: ['TERESINA','URUCUI'], valor: 160.00 },
       // Confirmado pelo usuário em 2026-08-19.
@@ -3639,6 +3765,8 @@ const REGRAS_VALOR_CONVENIO = {
       // Confirmados pelo usuário em 2026-11-08 (bilhetes @-4314 e V7003-939).
       { cidades: ['TERESINA','RIBEIRO GONCALVES'], valor: 210.00 },
       { cidades: ['BAIXA GRANDE DO RIBEIRO','SANTA FE'], valor: 100.00 },
+      // Pedido do usuário em 2026-12-01 (bilhetes V7003-1645 e V7003-1950): trecho novo Urucuí x Amarante (ida e volta) = R$120,00.
+      { cidades: ['URUCUI','AMARANTE'], valor: 120.00 },
     ],
   },
   'PREFEITURA DE BENEDITO LEITE': {
@@ -4036,6 +4164,9 @@ function _precificarConvenio(itens, convenio, regra){
     // Correção pontual de valor pra um bilhete avulso (ver CORRECOES_VALOR_BILHETE) --
     // maior prioridade, nem passa pela busca em REGRAS_VALOR_CONVENIO. Não confundir com
     // valorCobradoManual (escala mesclada manualmente) logo abaixo.
+    // chave 'bilhete@AAAA-MM-DD' (por dia do serviço) tem prioridade -- p/ códigos que se repetem em datas diferentes (ex.: V7003-537)
+    { const _vd = CORRECOES_VALOR_BILHETE[it.bilhete+'@'+it.dataVenda];
+      if(_vd!==undefined) return Object.assign({}, it, { valorCobrado: _vd, semRegra: false }); }
     if(CORRECOES_VALOR_BILHETE[it.bilhete]!==undefined){
       return Object.assign({}, it, { valorCobrado: CORRECOES_VALOR_BILHETE[it.bilhete], semRegra: false });
     }
@@ -5489,6 +5620,31 @@ function _ordenarPorColuna(lista, col, dir){
 }
 let linhasOrgaoSortCol='r', linhasOrgaoSortDir=-1;
 let linhasRankingSortCol='r', linhasRankingSortDir=-1;
+// =====================================================================
+// LINHAS DE CONEXÃO (2026-12-04, pedido do usuário): linha virtual TERESINA x BRASÍLIA - Conexão = Teresina x Bertolínia (linha 4662025) +
+// Bertolínia x Brasília (PIDF0183028), vendidas como UMA viagem (a rodoviária mostra 1 conexão). Identificação por Nº DO SERVIÇO + HORÁRIO:
+//   IDA   13:00 Teresina->Bertolínia (200225)  +  19:15 Bertolínia->Brasília (101025)
+//   VOLTA 09:30 Brasília->Bertolínia (101030)  +  07:15 Bertolínia->Teresina (200230)
+// É só ANÁLISE: aparece como uma linha à parte (aba LINHAS e LINHAS - REAL, no órgão ANTT) e NÃO soma nos totais -- as pernas continuam
+// nas linhas de origem, então Visão Geral/receita total não duplicam. Receita = Receita Passagens + Embarque das pernas; Km = soma das pernas
+// (Leito/Cama continuam com Km zerado pela regra existente). Fora das pernas acima (ex.: Bertolínia x Brasília 07:30 da grade antiga) não entra.
+// =====================================================================
+const CONEXOES_LINHA = [
+  { nome:'TERESINA(PI) - BRASILIA(DF) - CONEXÃO', orgao:'ANTT',
+    pernas:[ {servico:200225, hora:'13:00'}, {servico:101025, hora:'19:15'}, {servico:101030, hora:'09:30'}, {servico:200230, hora:'07:15'} ] },
+];
+function _grupoConexaoLinhas(conx){
+  const di = document.getElementById('fDataIni').value, df = document.getElementById('fDataFim').value;
+  const itens = linhasFlat().filter(x=>
+    (!di || x.data >= di) && (!df || x.data <= df) &&
+    conx.pernas.some(p=> Number(x.servico)===p.servico && x.hora===p.hora));
+  if(!itens.length) return null;
+  const r = itens.reduce((s,x)=>s+_receitaLinhas(x),0), k = itens.reduce((s,x)=>s+(x.kmRodado||0),0);
+  return { orgao:conx.orgao, linha:conx.nome, r, k, rkm: k? r/k : 0, itens, conexao:true };
+}
+function _rotuloLinhaConexao(l){
+  return l.conexao ? '&#8644; '+l.linha+' <span style="font-size:10px;color:var(--muted);font-weight:400;">(conexão — análise, não soma no total)</span>' : l.linha;
+}
 function renderLinhas(){
   const rows = filtrarLinhas();
   const porRotaOrgao = {};
@@ -5501,6 +5657,7 @@ function renderLinhas(){
   Object.values(porRotaOrgao).forEach(v=>{ v.rkm = v.k? v.r/v.k : 0; });
   const grupos = {};
   Object.values(porRotaOrgao).forEach(v=>{ grupos[v.orgao]=grupos[v.orgao]||[]; grupos[v.orgao].push(v); });
+  CONEXOES_LINHA.forEach(cx=>{ const g = _grupoConexaoLinhas(cx); if(g){ (grupos[cx.orgao] = grupos[cx.orgao]||[]).push(g); } });
 
   _linhasGrupos = [];
   const cont = document.getElementById('orgaoGroups'); cont.innerHTML='';
@@ -5518,9 +5675,9 @@ function renderLinhas(){
     let html = '<h3>'+orgao+'</h3><table class="data"><tr>'+colsOrgao.map(c=>
       '<th onclick="ordenarLinhasOrgao(\''+c.key+'\')">'+c.label+(linhasOrgaoSortCol===c.key?(linhasOrgaoSortDir===1?' ▲':' ▼'):'')+'</th>').join('')+'</tr>';
     lista.forEach(l=>{
-      totalR+=l.r; totalK+=l.k;
-      const idx = _linhasGrupos.length; _linhasGrupos.push(_montarGrupoLinha(orgao, l.linha, l.itens));
-      html += '<tr class="clickable" data-idx="'+idx+'"><td>'+l.linha+'</td><td>'+fmtR$(l.r)+'</td><td>'+fmtNum(l.k)+'</td><td>'+fmtR$(l.rkm)+'</td></tr>';
+      if(!l.conexao){ totalR+=l.r; totalK+=l.k; }
+      const idx = _linhasGrupos.length; const gl = _montarGrupoLinha(orgao, l.linha, l.itens); if(l.conexao) gl.linhaCompleta = l.linha; _linhasGrupos.push(gl);
+      html += '<tr class="clickable" data-idx="'+idx+'"><td>'+_rotuloLinhaConexao(l)+'</td><td>'+fmtR$(l.r)+'</td><td>'+fmtNum(l.k)+'</td><td>'+fmtR$(l.rkm)+'</td></tr>';
     });
     html += '<tr class="total-row"><td>Total</td><td>'+fmtR$(totalR)+'</td><td>'+fmtNum(totalK)+'</td><td>'+fmtR$(totalK?totalR/totalK:0)+'</td></tr></table>';
     div.innerHTML = html;
@@ -5538,9 +5695,9 @@ function renderLinhas(){
     '<th onclick="ordenarLinhasRanking(\''+c.key+'\')">'+c.label+(linhasRankingSortCol===c.key?(linhasRankingSortDir===1?' ▲':' ▼'):'')+'</th>').join('')+'</tr>';
   let totalRRanking=0, totalKRanking=0;
   rankingGeral.forEach(l=>{
-    totalRRanking+=l.r; totalKRanking+=l.k;
-    const idx = _linhasGrupos.length; _linhasGrupos.push(_montarGrupoLinha(l.orgao, l.linha, l.itens));
-    html += '<tr class="clickable" data-idx="'+idx+'"><td>'+l.linha+'</td><td>'+l.orgao+'</td><td>'+fmtR$(l.r)+'</td><td>'+fmtNum(l.k)+'</td><td>'+fmtR$(l.rkm)+'</td></tr>';
+    if(!l.conexao){ totalRRanking+=l.r; totalKRanking+=l.k; }
+    const idx = _linhasGrupos.length; const gl = _montarGrupoLinha(l.orgao, l.linha, l.itens); if(l.conexao) gl.linhaCompleta = l.linha; _linhasGrupos.push(gl);
+    html += '<tr class="clickable" data-idx="'+idx+'"><td>'+_rotuloLinhaConexao(l)+'</td><td>'+l.orgao+'</td><td>'+fmtR$(l.r)+'</td><td>'+fmtNum(l.k)+'</td><td>'+fmtR$(l.rkm)+'</td></tr>';
   });
   html += '<tr class="total-row"><td colspan="2">Total</td><td>'+fmtR$(totalRRanking)+'</td><td>'+fmtNum(totalKRanking)+'</td><td>'+fmtR$(totalKRanking?totalRRanking/totalKRanking:0)+'</td></tr>';
   tbl.innerHTML = html;
@@ -5691,6 +5848,7 @@ function renderLinhasReal(){
 
   const grupos = {};
   Object.values(porRotaOrgao).forEach(v=>{ grupos[v.orgao]=grupos[v.orgao]||[]; grupos[v.orgao].push(v); });
+  CONEXOES_LINHA.forEach(cx=>{ const g = _grupoConexaoLinhas(cx); if(g){ (grupos[cx.orgao] = grupos[cx.orgao]||[]).push(g); } });   // conexão: análise, sem ajuste de convênio e fora dos totais
 
   _linhasRealGrupos = [];
   const cont = document.getElementById('orgaoGroupsReal'); cont.innerHTML='';
@@ -5708,9 +5866,9 @@ function renderLinhasReal(){
     let html = '<h3>'+orgao+'</h3><table class="data"><tr>'+colsOrgao.map(c=>
       '<th onclick="ordenarLinhasRealOrgao(\''+c.key+'\')">'+c.label+(linhasRealOrgaoSortCol===c.key?(linhasRealOrgaoSortDir===1?' ▲':' ▼'):'')+'</th>').join('')+'</tr>';
     lista.forEach(l=>{
-      totalR+=l.r; totalK+=l.k;
-      const idx = _linhasRealGrupos.length; _linhasRealGrupos.push(_montarGrupoLinhaReal(orgao, l.linha, l.itens, deltaAplicadoPorGrupo[orgao+'||'+l.linha]));
-      html += '<tr class="clickable" data-idx="'+idx+'"><td>'+l.linha+'</td><td>'+fmtR$(l.r)+'</td><td>'+fmtNum(l.k)+'</td><td>'+fmtR$(l.rkm)+'</td></tr>';
+      if(!l.conexao){ totalR+=l.r; totalK+=l.k; }
+      const idx = _linhasRealGrupos.length; const gl = _montarGrupoLinhaReal(orgao, l.linha, l.itens, deltaAplicadoPorGrupo[orgao+'||'+l.linha]); if(l.conexao) gl.linhaCompleta = l.linha; _linhasRealGrupos.push(gl);
+      html += '<tr class="clickable" data-idx="'+idx+'"><td>'+_rotuloLinhaConexao(l)+'</td><td>'+fmtR$(l.r)+'</td><td>'+fmtNum(l.k)+'</td><td>'+fmtR$(l.rkm)+'</td></tr>';
     });
     html += '<tr class="total-row"><td>Total</td><td>'+fmtR$(totalR)+'</td><td>'+fmtNum(totalK)+'</td><td>'+fmtR$(totalK?totalR/totalK:0)+'</td></tr></table>';
     div.innerHTML = html;
@@ -5728,9 +5886,9 @@ function renderLinhasReal(){
     '<th onclick="ordenarLinhasRealRanking(\''+c.key+'\')">'+c.label+(linhasRealRankingSortCol===c.key?(linhasRealRankingSortDir===1?' ▲':' ▼'):'')+'</th>').join('')+'</tr>';
   let totalRRanking=0, totalKRanking=0;
   rankingGeral.forEach(l=>{
-    totalRRanking+=l.r; totalKRanking+=l.k;
-    const idx = _linhasRealGrupos.length; _linhasRealGrupos.push(_montarGrupoLinhaReal(l.orgao, l.linha, l.itens, deltaAplicadoPorGrupo[l.orgao+'||'+l.linha]));
-    html += '<tr class="clickable" data-idx="'+idx+'"><td>'+l.linha+'</td><td>'+l.orgao+'</td><td>'+fmtR$(l.r)+'</td><td>'+fmtNum(l.k)+'</td><td>'+fmtR$(l.rkm)+'</td></tr>';
+    if(!l.conexao){ totalRRanking+=l.r; totalKRanking+=l.k; }
+    const idx = _linhasRealGrupos.length; const gl = _montarGrupoLinhaReal(l.orgao, l.linha, l.itens, deltaAplicadoPorGrupo[l.orgao+'||'+l.linha]); if(l.conexao) gl.linhaCompleta = l.linha; _linhasRealGrupos.push(gl);
+    html += '<tr class="clickable" data-idx="'+idx+'"><td>'+_rotuloLinhaConexao(l)+'</td><td>'+l.orgao+'</td><td>'+fmtR$(l.r)+'</td><td>'+fmtNum(l.k)+'</td><td>'+fmtR$(l.rkm)+'</td></tr>';
   });
   html += '<tr class="total-row"><td colspan="2">Total</td><td>'+fmtR$(totalRRanking)+'</td><td>'+fmtNum(totalKRanking)+'</td><td>'+fmtR$(totalKRanking?totalRRanking/totalKRanking:0)+'</td></tr>';
   tbl.innerHTML = html;

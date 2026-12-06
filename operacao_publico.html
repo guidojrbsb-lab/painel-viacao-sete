@@ -1161,6 +1161,8 @@ const PARCEIROS_CORRECOES = [["2026-10-03","ITAPEMIRIM",["20.946"],["60.366","60
 function _parcGarantir(){
   DB.parceiros = DB.parceiros || {};
   DB.parceiros.registros = DB.parceiros.registros || {};
+  // limpeza: registros importados por engano com empresa "VOCÊ" (21, 27 e 29/11/2026)
+  Object.keys(DB.parceiros.registros).forEach(k=>{ if(/\|VOC[ÊE]$/i.test(k)) delete DB.parceiros.registros[k]; });
   PARCEIROS_SEED.forEach(([data,empresa,partida,transito])=>{
     const k = data+'|'+empresa;
     const ex = DB.parceiros.registros[k];
@@ -1183,7 +1185,9 @@ function parseWhatsAppParceiros(texto){
   });
   const out = [];
   msgs.forEach(msg=>{
-    const empresa = msg.remetente.split(' - ').pop().trim().toUpperCase();
+    let empresa = msg.remetente.split(' - ').pop().trim().toUpperCase();
+    // 2026-12-05: conversa exportada do próprio WhatsApp do usuário (remetente "Você") não traz o nome da empresa -> assume ITAPEMIRIM (única parceira cadastrada).
+    if(/^(VOC[ÊE]|YOU|EU)$/.test(empresa)) empresa = 'ITAPEMIRIM';
     const md = msg.corpo.join('\n').match(/Dia\s+(\d{1,2})\/(\d{1,2})\/(\d{2,4})/i);
     if(!md) return;
     let ano = parseInt(md[3],10); if(ano<100) ano += 2000;
@@ -1191,7 +1195,7 @@ function parseWhatsAppParceiros(texto){
     let partida = [], transito = [];
     msg.corpo.forEach(ln=>{
       const mp = ln.match(/^\s*Partida\b(.*)$/i);
-      const mt = ln.match(/^\s*(?:Carro|Crarro|Carros)\s+em\s+tr[aâ]nsito\b(.*)$/i);
+      const mt = ln.match(/^\s*(?:(?:Carro|Crarro|Carros)\s+)?em\s+tr[aâ]nsito\b(.*)$/i);   // aceita também "EM TRANSITO ..." sem a palavra Carro
       if(mp) partida = partida.concat((mp[1].match(/\d[\d.]*\d/g)||[]).map(_parcNormFrota));
       if(mt) transito = transito.concat((mt[1].match(/\d[\d.]*\d/g)||[]).map(_parcNormFrota));
     });
@@ -1226,8 +1230,11 @@ function _parcTodos(){ return Object.values((DB.parceiros||{}).registros||{}); }
 function _parcAncorarFiltros(){
   const todos = _parcTodos(); if(!todos.length) return;
   const datas = todos.map(r=>r.data).sort();
-  document.getElementById('parcDataIni').value = datas[0];
-  document.getElementById('parcDataFim').value = datas[datas.length-1];
+  // padrão: mês corrente = mês mais recente com dados (01/mês até o último dia); muda sozinho quando o próximo mês for subido
+  const ult = datas[datas.length-1], [ay,am] = ult.split('-').map(Number);
+  const fimMes = new Date(ay, am, 0).getDate();
+  document.getElementById('parcDataIni').value = ay+'-'+String(am).padStart(2,'0')+'-01';
+  document.getElementById('parcDataFim').value = ay+'-'+String(am).padStart(2,'0')+'-'+String(fimMes).padStart(2,'0');
   _parcAncorado = true;
 }
 function _parcPopularEmpresas(){

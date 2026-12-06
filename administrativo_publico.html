@@ -205,7 +205,7 @@ function parseGrade(g){
       // Os meses valem pela POSIÇÃO da coluna, definida pelo 1º cabeçalho da aba -- os cabeçalhos dos
       // blocos seguintes só repetem os mesmos meses (e podem ter data digitada errada na planilha,
       // ex.: aba ADM, bloco "RH"), então não redefinem o mapeamento.
-      if(!mapMes){ mapMes={}; datas.forEach(c=>{ const k=_serialParaChave(lin[c].v); mapMes[c]=k; mesesSet.add(k); }); }
+      if(!mapMes){ mapMes={}; datas.forEach(c=>{ const k=_serialParaChave(lin[c].v); mapMes[c]=k; if(k>=MES_MIN) mesesSet.add(k); }); }
       const ult=datas[datas.length-1]; const novo={}; const txt=[]; let i=0;
       lin.forEach((x,c)=>{ if(c>ult && x && typeof x.v==='string' && !_ehErro(x.v)){ novo['c'+c]='R'+i; txt.push(String(x.v).trim()); i++; } });
       if(txt.length){ mapRes={}; Object.keys(novo).forEach(k=>{ mapRes[k.slice(1)]=novo[k]; }); if(txt.length>resumo.length) resumo=txt; }
@@ -218,7 +218,7 @@ function parseGrade(g){
     if(blk<0) continue;
     const rot = lin[colRot] && lin[colRot].v!=null ? String(lin[colRot].v).trim() : '';
     const cel={}; let n=0;
-    lin.forEach((x,c)=>{ if(c===colRot||!x) return; const k=mapMes[c]||mapRes[c]; if(k){ cel[k]={v:x.v,z:x.z}; n++; } });
+    lin.forEach((x,c)=>{ if(c===colRot||!x) return; const k=mapMes[c]||mapRes[c]; if(k && !(mapMes[c] && k<MES_MIN)){ cel[k]={v:x.v,z:x.z}; n++; } });
     if(!rot && !n) continue;
     if(!rot) continue; // linha sem rótulo = resíduo da planilha (não exibir)
     if(rot==='0' && !lin.some((x,c)=> c!==colRot && x && typeof x.v==='number' && x.v!==0)) continue;
@@ -259,14 +259,17 @@ function _fmtCel(c){
 // HTML da tabela espelhando a planilha (cores/negrito/vermelho vêm do LAYOUT embutido, que foi
 // copiado célula a célula da planilha original; linhas novas sem entrada no LAYOUT caem na zebra).
 // Anos presentes nos meses da base ('2025','2026',...).
-function _anosDoDb(db){ const s=new Set(); (db.meses||[]).forEach(k=>s.add(k.slice(0,4))); return Array.from(s).sort(); }
+// Viação Sete: o painel considera apenas AGOSTO/2026 em diante (meses anteriores são ignorados, mesmo que venham na planilha).
+const MES_MIN='2026-08';
+function _mv(db){ return (db.meses||[]).filter(k=>k>=MES_MIN); }
+function _anosDoDb(db){ const s=new Set(); _mv(db).forEach(k=>s.add(k.slice(0,4))); return Array.from(s).sort(); }
 // ---- Colunas de resumo AUTOMÁTICAS por ano. Cada linha tem uma regra (AGG, copiada das fórmulas da
 // planilha): S=soma dos meses do ano, A=média, L=último mês preenchido, E=expressão sobre outras linhas
 // (razões/totais). Só entram os meses do ano até o último mês preenchido (corte) e células vazias/erro
 // são ignoradas. Uma coluna por ano marcado + coluna(s) "%" comparando os anos.
 function _cortes(db){
-  const cnt={}; (db.linhas||[]).forEach(L=>{ if(!L.c) return; (db.meses||[]).forEach(k=>{ const c=L.c[k]; if(c && typeof c.v==='number' && c.v!==0 && !_ehFmtData(c.z)) cnt[k]=(cnt[k]||0)+1; }); });
-  const cut={}; (db.meses||[]).forEach(k=>{ if((cnt[k]||0)>=3){ const a=k.slice(0,4); if(!cut[a]||k>cut[a]) cut[a]=k; } });
+  const cnt={}; (db.linhas||[]).forEach(L=>{ if(!L.c) return; _mv(db).forEach(k=>{ const c=L.c[k]; if(c && typeof c.v==='number' && c.v!==0 && !_ehFmtData(c.z)) cnt[k]=(cnt[k]||0)+1; }); });
+  const cut={}; _mv(db).forEach(k=>{ if((cnt[k]||0)>=3){ const a=k.slice(0,4); if(!cut[a]||k>cut[a]) cut[a]=k; } });
   return cut;
 }
 function _specLinha(L, agg){
@@ -276,7 +279,7 @@ function _specLinha(L, agg){
   return ok ? {t:(String(z||'').indexOf('%')>=0?'A':'S'), z:z||'General'} : null;
 }
 function _agregar(db, agg, ano, cut){
-  const R={}, ms=(db.meses||[]).filter(k=>k.slice(0,4)===ano && (!cut[ano] || k<=cut[ano])), ex=[];
+  const R={}, ms=_mv(db).filter(k=>k.slice(0,4)===ano && (!cut[ano] || k<=cut[ano])), ex=[];
   (db.linhas||[]).forEach(L=>{
     if(!L.k) return; const a=_specLinha(L, agg); if(!a) return;
     if(a.t==='E'){ ex.push([L.k,a]); return; }
@@ -294,7 +297,7 @@ function _agregar(db, agg, ano, cut){
 }
 function _fmtRes(x, z){ if(x==null) return ''; if(typeof x!=='number'||isNaN(x)) return '-'; return _fmtCel({v:x, z:z||'General'}); }
 function _montarHtmlTabela(db, layout, agg, anos){
-  const meses=(db.meses||[]).filter(k=>!anos || anos.indexOf(k.slice(0,4))>=0);
+  const meses=_mv(db).filter(k=>!anos || anos.indexOf(k.slice(0,4))>=0);
   const lin=(db.linhas||[]).filter(L=>!(L.k && !L.rot)), cut=_cortes(db);
   const anosRes=(anos||_anosDoDb(db)).slice().sort();
   const RES=anosRes.map(a=>_agregar(db, agg, a, cut));
@@ -445,7 +448,7 @@ function parseRota(wb, rota, prev){
 function resumoDb(db){
   if(db.secoes) return Object.keys(db.secoes).length+' seção(ões)';
   if(db.grade) return 'matriz de frota';
-  return db.linhas.filter(l=>l.k).length+' indicador(es), '+db.meses.length+' mês(es) de '+_rotMes(db.meses[0])+' a '+_rotMes(db.meses[db.meses.length-1]);
+  return db.linhas.filter(l=>l.k).length+' indicador(es), '+_mv(db).length+' mês(es) de '+_rotMes(_mv(db)[0])+' a '+_rotMes(_mv(db)[_mv(db).length-1]);
 }
 async function processar(files){
   const st=$('indStatus'); st.textContent='Processando...';
