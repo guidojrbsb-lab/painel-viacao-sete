@@ -726,15 +726,20 @@ function inverterSentidoLinha(nome){
 // pelo código da linha (cod/servico). O relatório Analítico não inverte o nome por
 // sentido, então é a fonte preferencial; quando só há RLH disponível, usa a linha do
 // sentido Ida como referência (ou inverte a de Volta, se for a única disponível).
-function construirMapaLinhaCod(){
+// 2026-12-06: o código do serviço mudou de significado no sistema novo (a partir de SISTEMA_NOVO_INICIO) -- ex.: cód. 1027 era
+// TIMON x REMANSO no Analítico antigo e passou a ser TIMON x DIADEMA. Para datas do sistema novo, o mapa código->linha usa SÓ
+// dados do sistema novo (somenteNovo=true); senão a linha nova era rotulada com o nome da linha antiga (sumia do painel).
+function construirMapaLinhaCod(somenteNovo){
   const mapa = {}; const candidatosVolta = {};
   for(const d of Object.keys(DB.analitico||{})){
+    if(somenteNovo && d < SISTEMA_NOVO_INICIO) continue;
     (DB.analitico[d]||[]).forEach(a=>{
       const cod = String(a.cod||'').trim();
       if(cod && !mapa[cod]) mapa[cod] = limparNomeLinha(a.linha);
     });
   }
   for(const d of Object.keys(DB.rlh||{})){
+    if(somenteNovo && d < SISTEMA_NOVO_INICIO) continue;
     (DB.rlh[d]||[]).forEach(r=>{
       const cod = String(Math.floor(r.servico/100));
       if(mapa[cod]) return;
@@ -1441,7 +1446,7 @@ function _linhaUnicaVias(linha){
 function recomputeLinhasParaData(data){
   const rlhRows = DB.rlh[data] || [];
   const anaRows = DB.analitico[data] || [];
-  const mapaLinhaCod = construirMapaLinhaCod();
+  const mapaLinhaCod = construirMapaLinhaCod(data >= SISTEMA_NOVO_INICIO);
   let joined = [];
   if(rlhRows.length && anaRows.length){
     for(const r of rlhRows){
