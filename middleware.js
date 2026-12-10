@@ -29,8 +29,29 @@ const LOGO_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAB5MAAAKPCAYAAABAVe1fAAEAAElEQVR4nOz
 const COOKIE_NAME = 'vs_auth';
 const SESSION_HOURS = 12;
 
+// 2026-12-10: usuários RESTRITOS -- só enxergam os painéis de MANUTENÇÃO e OPERAÇÃO da Viação Sete (+ o menu da Viação Sete).
+// Cadastro: Environment Variable SITE_USERS_MANUT_OPER no Vercel, mesmo formato de SITE_USERS ("usuario1:senha1|usuario2:senha2").
+// Qualquer outra página devolve 403 para esses usuários. Usuários de SITE_USERS continuam com acesso total.
+const PAGINAS_RESTRITOS = new Set(['/', '/index.html', '/viacao-sete.html', '/viacao-sete', '/manutencao_publico.html', '/operacao_publico.html']);
+
+function listaUsuarios(raw) {
+  return (raw || '')
+    .split('|')
+    .map((par) => par.trim())
+    .filter(Boolean)
+    .map((par) => {
+      const i = par.indexOf(':');
+      if (i === -1) return null;
+      return [par.slice(0, i), par.slice(i + 1)];
+    })
+    .filter(Boolean);
+}
+function usuarioRestrito(usuario) {
+  return listaUsuarios(process.env.SITE_USERS_MANUT_OPER).some(([u]) => u === usuario);
+}
+
 function credenciaisValidas() {
-  const raw = process.env.SITE_USERS || '';
+  const raw = (process.env.SITE_USERS || '') + '|' + (process.env.SITE_USERS_MANUT_OPER || '');
   return raw
     .split('|')
     .map((par) => par.trim())
@@ -202,6 +223,15 @@ export default async function middleware(request) {
   const valorCookie = match ? decodeURIComponent(match[1]) : null;
 
   if (await cookieValido(valorCookie)) {
+    const usuarioCookie = valorCookie.slice(0, valorCookie.lastIndexOf('.'));
+    if (usuarioRestrito(usuarioCookie) && !PAGINAS_RESTRITOS.has(url.pathname)) {
+      return new Response(
+        '<!doctype html><meta charset="utf-8"><title>Acesso restrito</title><body style="font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:60px;color:#00304f">' +
+        '<h2>Acesso não autorizado para o seu perfil</h2><p>Seu usuário tem acesso apenas aos painéis de Manutenção e Operação da Viação Sete.</p>' +
+        '<p><a href="/viacao-sete.html" style="color:#00579c;font-weight:700">Voltar ao menu</a> &nbsp;|&nbsp; <a href="/__logout" style="color:#00579c;font-weight:700">Sair</a></p></body>',
+        { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }
+      );
+    }
     return next();
   }
 
