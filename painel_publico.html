@@ -5528,7 +5528,9 @@ function renderVisaoGeral(){
 
 function formatarDataBR(iso){ const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; }
 
-function renderCalendarios(porDia, containerId){
+// 2026-12-15: diasComViagem (Set opcional) = dias em que houve ao menos uma viagem (qualquer serviço/classe) dentro do filtro atual.
+// Dia sem viagem aparece NEUTRO (cinza, "—") e não como "R$ 0,00" vermelho (que significa viagem realizada sem receita).
+function renderCalendarios(porDia, containerId, diasComViagem){
   // containerId permite renderizar o mesmo calendário em mais de um lugar (ex.: também
   // na aba Linhas, abaixo do Ranking Geral de Linhas — pedido dos sócios em 2026-08-04)
   // sem duplicar toda a lógica de montagem.
@@ -5552,7 +5554,10 @@ function renderCalendarios(porDia, containerId){
     for(let dia=1;dia<=totalDias;dia++){
       const iso = ym+'-'+String(dia).padStart(2,'0');
       const cell = document.createElement('div'); cell.className='cal-day';
-      if(porDia[iso]){
+      if(diasComViagem && !diasComViagem.has(iso)){
+        cell.style.background = '#eef0f4'; cell.title = 'Sem operação (nenhuma viagem) neste dia';
+        cell.innerHTML = '<div class="d" style="color:#aab0bd">'+dia+'</div><div class="v" style="color:#aab0bd">&mdash;</div>';
+      } else if(porDia[iso]){
         const v = porDia[iso].k? porDia[iso].r/porDia[iso].k : 0;
         cell.style.background = corPorFaixaRKm(v);
         cell.innerHTML = '<div class="d">'+dia+'</div><div class="v">'+fmtR$(v)+'</div>';
@@ -5639,6 +5644,10 @@ const CONEXOES_LINHA = [
     pernas:[ {servico:200225, hora:'13:00'}, {servico:101025, hora:'19:15'}, {servico:101030, hora:'09:30'}, {servico:200230, hora:'07:15'} ] },
 ];
 function _grupoConexaoLinhas(conx){
+  // 2026-12-15: a conexão é uma linha INDEPENDENTE -- só aparece quando nenhum filtro de linha/sentido/horário/classe/origem/destino/grupo está ativo
+  // (senão, ao filtrar uma linha específica, ela vinha junto). Filtro de Órgão e período continuam valendo.
+  if(['fSentido','fHorario','fLinha','fClasse','fOrigem','fDestino','fGrupo'].some(id=>filtroSelecionados(id).size>0)) return null;
+  if(!filtroPassa('fOrgao', conx.orgao)) return null;
   const di = document.getElementById('fDataIni').value, df = document.getElementById('fDataFim').value;
   const itens = linhasFlat().filter(x=>
     (!di || x.data >= di) && (!df || x.data <= df) &&
@@ -5991,7 +6000,7 @@ function _renderKpiCalendarioLinhasReal(rows, deltaTotalAplicado, deltaAplicadoP
   });
   const porDia = {};
   for(const d in porDiaBruto){ porDia[d] = { r: porDiaBruto[d].embarque+porDiaBruto[d].tarifa, k: porDiaBruto[d].km }; }
-  renderCalendarios(porDia, 'calendariosLinhasReal');
+  renderCalendarios(porDia, 'calendariosLinhasReal', new Set(rows.map(x=>x.data)));
 }
 
 // =====================================================================
