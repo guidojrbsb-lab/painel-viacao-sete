@@ -1223,6 +1223,8 @@ loadDB().then(()=>{
   renderCombustivel();
   if(window.REV) REV.render();
   toggleControlesModoPublico();
+  // 2026-12-12: usuário com permissão de edição das Revisões (SITE_EDITORES_REVISOES no Vercel) -- consulta /__quem e libera a edição.
+  if(MODO_PUBLICO){ fetch('/__quem',{credentials:'include',cache:'no-store'}).then(r=>r.ok?r.json():null).then(q=>{ if(q && q.editor){ window.REV_EDITOR=true; if(window.REV) REV.render(); } }).catch(()=>{}); }
   document.getElementById('uploadStatus').textContent = MODO_PUBLICO ? document.getElementById('uploadStatus').textContent : 'Base local carregada.';
 });
 </script>
@@ -1252,6 +1254,22 @@ function hoje(){const n=new Date();return n.getFullYear()+'-'+p2(n.getMonth()+1)
 const ym=s=>s.slice(0,7);
 const E={mes:null,modo:'mes'};
 
+/* Edição das Revisões no link público (2026-12-12): só usuários listados em SITE_EDITORES_REVISOES (Vercel) editam; consultados em /__quem.
+   Demais usuários do link público continuam só com visualização. Local (admin): sempre edita. */
+window.REV_EDITOR=false;
+function _REV_RO(){ return MODO_PUBLICO && !window.REV_EDITOR; }
+async function _revSalvarNuvemEditor(){
+  /* editor no link público: pega a base mais recente da nuvem, troca SÓ o bloco de revisões e grava (a autorização é pelo cookie de login, validado no servidor) */
+  try{
+    const r=await fetch(API_BASE+'/api/dados?setor=manutencao',{cache:'no-store',credentials:'include'});
+    const nuvem=(r.ok && await r.json()) || Object.assign({},DB);
+    nuvem.revisoes=DB.revisoes;
+    const w=await fetch(API_BASE+'/api/dados?setor=manutencao',{method:'POST',credentials:'include',headers:{'Content-Type':'text/plain; charset=utf-8'},body:JSON.stringify(nuvem)});
+    if(!w.ok){ alert('Não foi possível gravar (HTTP '+w.status+'). Verifique se seu usuário tem permissão de edição.'); return false; }
+    return true;
+  }catch(e){ alert('Falha ao gravar na nuvem: '+e.message); return false; }
+}
+
 const SEED_VER='2026-12-10';
 function dados(){
   if(!DB.revisoes||!DB.revisoes.frota) DB.revisoes={seedVer:SEED_VER,frota:SEED.map(x=>({p:x[0],pmm:x[1],d:x[2],km:x[3],hist:[]}))};
@@ -1262,6 +1280,43 @@ function dados(){
     /* 10/12/2026: PMM 22.800 dos prefixos 43 e 44 (antes 0 = sem programação). Só esses 2 são reaplicados, para não sobrescrever PMM ajustado manualmente nos demais. A programação parte da última revisão registrada (43: 05/11/2026; 44: 17/10/2026). */
     SEED.forEach(x=>{ if(x[0]!==43 && x[0]!==44) return; const c=DB.revisoes.frota.find(k=>k.p===x[0]); if(!c) return; c.pmm=x[1]; if(!c.hist.length){c.d=x[2];c.km=x[3];}});
     DB.revisoes.seedVer=SEED_VER; if(!MODO_PUBLICO) saveDB();
+  }
+  /* Ajustes do plano de revisões (pedido do usuário em 16/12/2026) -- aplicados uma única vez por base (ajVer). Cada "pedra" criada é uma revisão REALIZADA no histórico
+     (km nominal do marco); a programação seguinte é refeita a partir dela. Pedra do mesmo marco já existente é substituída. */
+  if(DB.revisoes.ajVer!=='2026-12-16'){
+    const F=DB.revisoes.frota;
+    const put=(p,h)=>{ const c=F.find(k=>k.p===p); if(!c) return; c.hist=c.hist.filter(x=>x.marco!==h.marco); c.hist.push(h); c.hist.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0); };
+    put(57,{data:'2026-11-06',km:180000,tipo:'S',marco:12,prog:'2026-11-06',m15:1});       /* 60K em 06/11/2026 */
+    put(43,{data:'2026-11-05',km:320000,tipo:'S',marco:5,prog:'2026-11-05'});             /* 60K em 05/11/2026 */
+    const c35=F.find(k=>k.p===35); if(c35){ c35.d='2026-10-21'; c35.hist=(c35.hist||[]).filter(x=>x.data>='2026-10-21'); }  /* última revisão 16/04 -> 21/10/2026; previsões refeitas a partir daí */
+    DB.revisoes.ajVer='2026-12-16'; DB.revisoes.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
+  }
+  /* Correção das datas "programada" das pedras (16/12/2026): a pedra aparece no calendário na data PROGRAMADA (prog); a realização fica no popup. 34: programada 24/11, realizada 25/11;
+     59/48/57 aparecem nas datas pedidas (13/11, 17/11, 06/11). */
+  if(DB.revisoes.ajVer2!=='2026-12-16b'){
+    const F2=DB.revisoes.frota, fixa=(p,marco,prog)=>{ const c=F2.find(k=>k.p===p); const h=c&&c.hist.find(x=>x.marco===marco); if(h) h.prog=prog; };
+    fixa(34,13,'2026-11-25'); fixa(59,8,'2026-11-13'); fixa(48,6,'2026-11-17'); fixa(57,12,'2026-11-06');
+    DB.revisoes.ajVer2='2026-12-16b'; DB.revisoes.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
+  }
+  /* 16/12/2026: pedra do 034 transferida de 24/12 (programada) para 25/11/2026 -- aparece e foi realizada em 25/11. */
+  if(DB.revisoes.ajVer3!=='2026-12-16c'){
+    const c34=DB.revisoes.frota.find(k=>k.p===34), h34=c34&&c34.hist.find(x=>x.marco===13); if(h34) h34.prog='2026-11-25';
+    DB.revisoes.ajVer3='2026-12-16c'; DB.revisoes.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
+  }
+  /* 16/12/2026: o 034 NÃO tem revisão realizada -- só a pedra PROGRAMADA de 60K em 25/11/2026 (AJUSTES_DATA). Remove a baixa criada antes (marco 13). */
+  if(DB.revisoes.ajVer4!=='2026-12-16d'){
+    const c34=DB.revisoes.frota.find(k=>k.p===34); if(c34) c34.hist=c34.hist.filter(x=>x.marco!==13);
+    DB.revisoes.ajVer4='2026-12-16d'; DB.revisoes.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
+  }
+  /* 16/12/2026: 048 -- sem revisão realizada; pedra PROGRAMADA de 60K (marco 7) em 17/11/2026 (AJUSTES_DATA). Remove a baixa 120K criada antes (marco 6); base volta à planilha (27/07/2026, 360.000 km). */
+  if(DB.revisoes.ajVer5!=='2026-12-16e'){
+    const c48=DB.revisoes.frota.find(k=>k.p===48); if(c48) c48.hist=c48.hist.filter(x=>x.marco!==6);
+    DB.revisoes.ajVer5='2026-12-16e'; DB.revisoes.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
+  }
+  /* 16/12/2026: 059 -- pedra PROGRAMADA de 120K (marco 8) movida de 08/12 para 13/11/2026 (AJUSTES_DATA); remove a baixa criada antes (marco 8). */
+  if(DB.revisoes.ajVer6!=='2026-12-16f'){
+    const c59=DB.revisoes.frota.find(k=>k.p===59); if(c59) c59.hist=c59.hist.filter(x=>x.marco!==8);
+    DB.revisoes.ajVer6='2026-12-16f'; DB.revisoes.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
   }
   return DB.revisoes;
 }
@@ -1292,7 +1347,7 @@ function clsEv2(t){return t==='I'?'rv-ev-i2':t==='S'?'rv-ev-s2':(t==='C'?'rv-ev-
 function chkKey(t){return t==='S'?'60':(t==='C'?'120':'15');}
 function chkRot(t){return t==='S'?'60.000':(t==='C'?'120.000':'15.000');}
 // Programação manual de data (pedido do usuário 2026-11-10): prefixo 54, próxima revisão (marco 5 = 60K Simples) fixada em 07/11/2026. A cadeia seguinte parte desta data.
-const AJUSTES_DATA={54:{5:'2026-11-07'}};
+const AJUSTES_DATA={54:{5:'2026-11-07'},34:{13:'2026-11-25'},48:{7:'2026-11-17'},59:{8:'2026-11-13'}};   /* 34: pedra PROGRAMADA de 60K (marco 13) movida de 24/12 para 25/11/2026 (pedido em 16/12/2026) */
 function calcular(c){
   const H=hoje(), fim=fimHorizonte();
   const prog=[], real=c.hist.map((h,i)=>({kind:'real',idx:i,prog:h.prog,data:h.data,km:h.km,tipo:h.tipo,marco:h.marco}));
@@ -1329,7 +1384,7 @@ function listaMeses(){
 }
 function render(){
   const raiz=$('rvRaiz'); if(!raiz) return;
-  const D=dados(), H=hoje(), pub=MODO_PUBLICO;
+  const D=dados(), H=hoje(), pub=_REV_RO();
   const meses=listaMeses();
   if(!E.mes||meses.indexOf(E.mes)<0) E.mes=ym(H);
   const ev=[]; D.frota.forEach(c=>{const r=calcular(c); r.prog.forEach(e=>ev.push(Object.assign({p:c.p},e)));});
@@ -1463,7 +1518,7 @@ function inspMapa(){
 }
 function inspEventos(){
   const D=dados(), I=inspMapa(), R=D.inspReal||{}, prev={}, out={};
-  D.frota.forEach(c=>{const r=calcular(c), s=new Set(); r.prog.forEach(e=>s.add(e.data)); r.real.forEach(e=>{if(e.prog) s.add(e.prog);}); prev[c.p]=s;});
+  D.frota.forEach(c=>{const r=calcular(c), s=new Set(); r.prog.forEach(e=>s.add(e.data)); r.real.forEach(e=>{ s.add(e.data); if(e.prog) s.add(e.prog); });   /* 16/12/2026: revisão realizada também esconde a Inspeção do dia em que foi feita (e não só a data programada) */ prev[c.p]=s;});
   Object.keys(I).forEach(dt=>I[dt].forEach(x=>{
     if(prev[x.p]&&prev[x.p].has(dt)) return;
     (out[x.p]=out[x.p]||{})[dt]={kind:'insp',p:x.p,data:dt,linha:x.linha,tipo:'I',baixa:R[dt+'|'+x.p]||null};
@@ -1477,7 +1532,7 @@ function inspBaixasPorCarro(){
 }
 function abrirI(p,dt){
   const D=dados(), x=(inspMapa()[dt]||[]).find(y=>y.p===p); if(!x) return;
-  const b=(D.inspReal||{})[dt+'|'+p], H=hoje(), pub=MODO_PUBLICO;
+  const b=(D.inspReal||{})[dt+'|'+p], H=hoje(), pub=_REV_RO();
   let h='<div class="rv-mh"><b>Prefixo '+p+' - Inspeção</b><button type="button" onclick="REV.fechar()">×</button></div>';
   h+='<p>Programada para <b>'+br(dt)+'</b> ('+NOME_SEM[wd(dt)]+'). Linha: <b>'+esc(x.linha)+'</b>.</p>';
   if(b){
@@ -1502,7 +1557,7 @@ async function desfazerI(p,dt){
   fechar(); await persistir();
 }
 function linhaCurta(l){return String(l||'').replace(/\((MA|PI|BA)\)/g,'').replace(/\s+/g,' ').trim();}
-function importarInsp(){ if(MODO_PUBLICO) return; const f=$('rvFileI'); if(f) f.click(); }
+function importarInsp(){ if(_REV_RO()) return; const f=$('rvFileI'); if(f) f.click(); }
 async function importarInspArq(f){
   try{
     const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
@@ -1593,7 +1648,7 @@ function acharEv(p,kind,idx){
 }
 function abrir(p,kind,idx){
   const o=acharEv(p,kind,idx), e=o.e, c=o.c; if(!e) return;
-  const nome=nomeTipo(e.tipo), H=hoje(), pub=MODO_PUBLICO;
+  const nome=nomeTipo(e.tipo), H=hoje(), pub=_REV_RO();
   let h='<div class="rv-mh"><b>Prefixo '+p+' - Revisão '+nome+'</b><button type="button" onclick="REV.fechar()">×</button></div>';
   if(kind==='real'){
     h+='<p>Programada para <b>'+br(e.prog)+'</b>. Realizada em <b>'+br(e.data)+'</b> com <b>'+fmt(e.km)+' km</b>.</p>';
@@ -1613,7 +1668,7 @@ function abrir(p,kind,idx){
 function veiculo(p){
   const c=dados().frota.find(x=>x.p===p);
   const hh='<div class="rv-hh"><b>Histórico de revisões</b>'+tabelaHist(linhasHist(p),'rv-lista rv-lista-s')+'</div>';
-  if(MODO_PUBLICO){ modal('<div class="rv-mh"><b>Prefixo '+p+'</b><button type="button" onclick="REV.fechar()">×</button></div>'+hh); return; }
+  if(_REV_RO()){ modal('<div class="rv-mh"><b>Prefixo '+p+'</b><button type="button" onclick="REV.fechar()">×</button></div>'+hh); return; }
   const base0=c.hist.length===0;
   modal('<div class="rv-mh"><b>Prefixo '+p+' - Dados do veículo</b><button type="button" onclick="REV.fechar()">×</button></div>'+
     '<div class="rv-form"><label>PMM (km por mês; 0 = sem programação)<input type="number" id="rvPmm" value="'+Math.round(c.pmm)+'"></label>'+
@@ -1622,7 +1677,7 @@ function veiculo(p){
     (base0?'':'<p class="rv-obs">Data e KM da base inicial ficam travados porque já existem revisões realizadas neste veículo.</p>')+
     '<button type="button" class="rv-b rv-b-p" onclick="REV.salvarVeiculo('+p+')">Salvar</button></div>'+hh);
 }
-async function persistir(){ const ok=await saveDB(); render(); return ok; }
+async function persistir(){ if(DB.revisoes) DB.revisoes.atualizadoEm=new Date().toISOString(); const ok=(MODO_PUBLICO&&window.REV_EDITOR)? await _revSalvarNuvemEditor() : await saveDB(); render(); return ok; }
 async function salvarVeiculo(p){
   const c=dados().frota.find(x=>x.p===p);
   const pmm=parseFloat($('rvPmm').value); if(!(pmm>=0)){alert('PMM inválido.');return;}
@@ -1660,7 +1715,7 @@ function csv(){
   ev.forEach(e=>L.push([e.p,nomeTipo(e.tipo),br(e.data),NOME_SEM[wd(e.data)],Math.round(e.km),e.kind==='real'?'Realizada':(e.atrasada?'Atrasada':'Programada')].join(';')));
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\n')],{type:'text/csv;charset=utf-8;'})); a.download='programacao_revisoes_'+H+'.csv'; a.click();
 }
-function importar(){ if(MODO_PUBLICO) return; $('rvFile').click(); }
+function importar(){ if(_REV_RO()) return; $('rvFile').click(); }
 async function importarArq(f){
   try{
     const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
