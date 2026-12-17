@@ -278,6 +278,8 @@ main{padding:0 !important}
 .rv-ev-s,.rv-ev-c,.rv-ev-15,.rv-ev-i{color:#fff !important}
 .rv-ev{font-weight:700}
 }
+/* Ocorrência (16/12/2026): caixa laranja com 'O'; caixas brancas vazias ficam clicáveis para registrar -- FORA do @media print */
+.rv-ev-o{background:#e08a00 !important;color:#fff !important;cursor:pointer}.rv-ev-o2{background:#ffd9a0 !important;border:1px solid #e08a00 !important;cursor:pointer}.rv-ev-o.rv-hc,.rv-ev-o2.rv-hc{box-shadow:none}.rv-t tr.rv-pr .rv-c0.rv-cc{cursor:pointer}.rv-t tr.rv-pr .rv-c0.rv-cc:hover{background:#fff4e0;box-shadow:inset 0 0 0 1px #e08a00}
 .indp .ind-secoes{display:none !important;}   /* navegação Indicadores/Frota é pela barra lateral */
 </style></head>
 <body>
@@ -1224,7 +1226,14 @@ loadDB().then(()=>{
   if(window.REV) REV.render();
   toggleControlesModoPublico();
   // 2026-12-12: usuário com permissão de edição das Revisões (SITE_EDITORES_REVISOES no Vercel) -- consulta /__quem e libera a edição.
-  if(MODO_PUBLICO){ fetch('/__quem',{credentials:'include',cache:'no-store'}).then(r=>r.ok?r.json():null).then(q=>{ if(q && q.editor){ window.REV_EDITOR=true; if(window.REV) REV.render(); } }).catch(()=>{}); }
+  if(MODO_PUBLICO){
+    const _st=(t)=>{ const e=document.getElementById('uploadStatus'); if(e) e.textContent=t; };
+    const _quem=(tent)=>fetch('/__quem',{credentials:'include',cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status))).then(q=>{
+      if(q && q.editor){ window.REV_EDITOR=true; if(window.REV) REV.render(); _st('Modo edição das Revisões ATIVO — usuário: '+q.usuario+'.'); }
+      else if(q){ _st('Painel público (somente leitura) — o usuário "'+q.usuario+'" não está na lista de editores das Revisões.'); }
+    }).catch(e=>{ if(tent<2) setTimeout(()=>_quem(tent+1),1500); else _st('Painel público (somente leitura) — não foi possível verificar a permissão de edição ('+e.message+'). Entre novamente no site.'); });
+    _quem(0);
+  }
   document.getElementById('uploadStatus').textContent = MODO_PUBLICO ? document.getElementById('uploadStatus').textContent : 'Base local carregada.';
 });
 </script>
@@ -1317,6 +1326,14 @@ function dados(){
   if(DB.revisoes.ajVer6!=='2026-12-16f'){
     const c59=DB.revisoes.frota.find(k=>k.p===59); if(c59) c59.hist=c59.hist.filter(x=>x.marco!==8);
     DB.revisoes.ajVer6='2026-12-16f'; DB.revisoes.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
+  }
+  /* 16/12/2026: limpeza das INSPEÇÕES de dezembro/2026 (pedido do usuário, que vai refazer o planejamento). Remove programação (insp), baixas (inspReal) e as semanas importadas que começam em dezembro. Roda uma única vez por base (ajVer7). */
+  if(DB.revisoes.ajVer7!=='2026-12-16g'){
+    const R=DB.revisoes;
+    Object.keys(R.insp||{}).forEach(k=>{ if(k.slice(0,7)==='2026-12') delete R.insp[k]; });
+    Object.keys(R.inspReal||{}).forEach(k=>{ if(k.slice(0,7)==='2026-12') delete R.inspReal[k]; });
+    R.semanas=(R.semanas||[]).filter(s=>!(s.ini>='2026-12-01'));
+    R.ajVer7='2026-12-16g'; R.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
   }
   return DB.revisoes;
 }
@@ -1430,7 +1447,7 @@ function htmlGrade(mes,D){
     h+='<tr class="rv-pr'+(semProg?' rv-sem-prog':'')+'"><td rowspan="2" class="rv-f rv-f0 rv-pref" onclick="REV.veiculo('+c.p+')" title="Editar dados do veículo">'+c.p+'</td>'+
       '<td rowspan="2" class="rv-f rv-f1">'+(semProg?'<span title="Sem programação automática">0</span>':fmt(c.pmm))+'</td>'+
       '<td class="rv-f rv-f2">'+br(b.d)+'</td><td rowspan="2" class="rv-f rv-f3 '+cls+'">'+dias+'</td><td class="rv-f rv-f4 rv-st">Prog</td>';
-    const mapP={}, mapR={};
+    const mapP={}, mapR={}, mapCor={}; Object.keys(D.corretivas||{}).forEach(q=>{ const z=q.split('|'); if(+z[1]===c.p && z[0].slice(0,7)===mes) mapCor[+z[0].slice(8)]=z[0]; });
     const ie=IE[c.p]||{}, mapRI={}; (IB[c.p]||[]).forEach(b=>{ if(ym(b.data)===mes) mapRI[+b.data.slice(8)]=b; });
     r.prog.forEach(e=>{if(ym(e.data)===mes){(mapP[+e.data.slice(8)]=mapP[+e.data.slice(8)]||[]).push(e);}});
     r.real.forEach(e=>{
@@ -1443,7 +1460,11 @@ function htmlGrade(mes,D){
         k='rv-ev '+clsEv(e.tipo)+(e.kind==='real'?' rv-ev-ok':(e.atrasada?' rv-ev-atr':''));
         tt=nomeTipo(e.tipo)+' - '+br(e.kind==='real'?e.prog:e.data)+' - '+fmt(e.km)+' km'+(e.kind==='real'?' (realizada em '+br(e.data)+')':(e.atrasada?' - ATRASADA '+dif(H,e.data)+' dias':''));
         onc=' onclick="REV.abrir('+c.p+',\''+e.kind+'\','+(e.kind==='real'?e.idx:e.n)+')"';}
-      else{const dt=mes+'-'+p2(d), ev=ie[dt]; if(ev){ cont[d]++; contI[d]++; if(ev.baixa) contOk[d]++; t='I'; k='rv-ev rv-ev-i'+(ev.baixa?' rv-ev-ok':''); tt='Inspeção - '+br(dt)+' - '+ev.linha+(ev.baixa?' (realizada em '+br(ev.baixa.data)+')':''); onc=' onclick="REV.abrirI('+c.p+',\''+dt+'\')"'; }}
+      else{const dt=mes+'-'+p2(d), ev=ie[dt], cor=(D.corretivas||{})[dt+'|'+c.p];
+        if(cor){ t='O'; k='rv-ev rv-ev-o'; tt='Ocorrência - '+br(cor.data)+' - '+fmt(cor.km)+' km - '+cor.desc; onc=' onclick="REV.corretiva('+c.p+',\''+dt+'\')"'; }
+        else if(ev){ cont[d]++; contI[d]++; if(ev.baixa) contOk[d]++; t='I'; k='rv-ev rv-ev-i'+(ev.baixa?' rv-ev-ok':''); tt='Inspeção - '+br(dt)+' - '+ev.linha+(ev.baixa?' (realizada em '+br(ev.baixa.data)+')':''); onc=' onclick="REV.abrirI('+c.p+',\''+dt+'\')"'; }
+        else if(!_REV_RO()){ k+=' rv-cc'; tt='Clique para registrar uma ocorrência'; onc=' onclick="REV.corretiva('+c.p+',\''+dt+'\')"'; }
+      }
       h+='<td class="'+k+(wd(mes+'-'+p2(d))===0?' rv-dcol':'')+(mes+'-'+p2(d)===H?' rv-hc':'')+'" title="'+esc(tt)+'"'+onc+'>'+t+'</td>';
     }
     h+='</tr><tr class="rv-re'+(semProg?' rv-sem-prog':'')+'"><td class="rv-f rv-f2 rv-km">'+fmt(b.km)+' km</td><td class="rv-f rv-f4 rv-st">Real</td>';
@@ -1452,6 +1473,7 @@ function htmlGrade(mes,D){
       if(a){const e=a[0]; t='✓'; k='rv-ev rv-ev-real '+clsEv2(e.tipo);
         tt='Realizada em '+br(e.data)+' - '+fmt(e.km)+' km - '+nomeTipo(e.tipo);
         onc=' onclick="REV.abrir('+c.p+',\'real\','+e.idx+')"';}
+      else if(mapCor[d]){ const cr=D.corretivas[mapCor[d]+'|'+c.p]; k='rv-ev rv-ev-o2'; tt='Ocorrência - '+br(cr.data)+' - '+fmt(cr.km)+' km - '+cr.desc; onc=' onclick="REV.corretiva('+c.p+',\''+mapCor[d]+'\')"'; }
       else if(mapRI[d]){const bx=mapRI[d]; t='✓'; k='rv-ev rv-ev-real rv-ev-i2'; tt='Inspeção realizada em '+br(bx.data)+(bx.obs?' - '+bx.obs:''); onc=' onclick="REV.abrirI('+c.p+',\''+bx.prog+'\')"';}
       h+='<td class="'+k+(wd(mes+'-'+p2(d))===0?' rv-dcol':'')+(mes+'-'+p2(d)===H?' rv-hc':'')+'" title="'+esc(tt)+'"'+onc+'>'+t+'</td>';
     }
@@ -1543,7 +1565,32 @@ function abrirI(p,dt){
       '<label>Observação (opcional)<input type="text" id="rvObsI" placeholder="Ex.: feita em outro dia, veículo trocado..."></label>'+
       '<button type="button" class="rv-b rv-b-p" onclick="REV.baixarI('+p+',\''+dt+'\')">Marcar como realizada</button></div>';
   }
+  if(!pub) h+='<p style="margin-top:12px"><button type="button" class="rv-b" onclick="REV.corretiva('+p+',\''+dt+'\')">Registrar ocorrência neste dia</button></p>';
   modal(h);
+}
+/* ---- REVISÃO CORRETIVA (16/12/2026): registro por veículo/dia (D.corretivas['AAAA-MM-DD|prefixo']={data,km,desc}). Não altera o plano das preventivas, não conta nos totais do dia.
+   Pode ser lançada em caixa vazia ou em dia de Inspeção (a 'O' substitui o 'I' visualmente); nunca em dia de revisão preventiva. ---- */
+function corretiva(p,dt){
+  const D=dados(), cor=(D.corretivas||{})[dt+'|'+p], pub=_REV_RO();
+  let h='<div class="rv-mh"><b>Prefixo '+p+' - Ocorrência</b><button type="button" onclick="REV.fechar()">×</button></div>';
+  if(pub){ if(!cor) return; modal(h+'<p>Em <b>'+br(cor.data)+'</b> com <b>'+fmt(cor.km)+' km</b>.</p><p>'+esc(cor.desc)+'</p>'); return; }
+  h+='<div class="rv-form"><label>Data<input type="date" id="rvCorD" value="'+(cor?cor.data:dt)+'"></label>'+
+    '<label>KM do hodômetro<input type="number" id="rvCorK" value="'+(cor?cor.km:'')+'" placeholder="Ex.: 784500"></label>'+
+    '<label>Descrição do problema<textarea id="rvCorT" rows="3" placeholder="Ex.: Troca de bomba d\'água">'+(cor?esc(cor.desc):'')+'</textarea></label>'+
+    '<button type="button" class="rv-b rv-b-p" onclick="REV.salvarCor('+p+',\''+dt+'\')">Salvar</button> '+
+    (cor?'<button type="button" class="rv-b" onclick="REV.excluirCor('+p+',\''+dt+'\')">Excluir</button>':'')+'</div>';
+  modal(h);
+}
+async function salvarCor(p,dt){
+  const d=document.getElementById('rvCorD').value, k=parseFloat(document.getElementById('rvCorK').value), t=(document.getElementById('rvCorT').value||'').trim();
+  if(!d){alert('Informe a data.');return;} if(!(k>0)){alert('Informe o KM do hodômetro.');return;} if(!t){alert('Descreva o problema.');return;}
+  const D=dados(); D.corretivas=D.corretivas||{}; D.corretivas[dt+'|'+p]={data:d,km:k,desc:t};
+  fechar(); await persistir();
+}
+async function excluirCor(p,dt){
+  if(!confirm('Excluir esta ocorrência?')) return;
+  const D=dados(); if(D.corretivas) delete D.corretivas[dt+'|'+p];
+  fechar(); await persistir();
 }
 async function baixarI(p,dt){
   const d=document.getElementById('rvDtI').value; if(!d){alert('Informe a data realizada.');return;}
@@ -1733,7 +1780,7 @@ async function importarArq(f){
     dados().frota=novos; await persistir();
   }catch(e){console.error(e);alert('Erro ao ler a planilha: '+e.message);}
 }
-window.REV={abrirI:abrirI,baixarI:baixarI,desfazerI:desfazerI,importarInsp:importarInsp,semanal:semanal,semanalGerar:semanalGerar,hist:()=>{E.modo='hist';render();},histFiltro:v=>{E.hp=v?+v:null;render();},histPdf:histPdf,histCsv:histCsv,render:render,mes:k=>{E.mes=k;E.modo='mes';render();},atrasadas:()=>{E.modo='atr';render();},abrir:abrir,fechar:fechar,veiculo:veiculo,salvarVeiculo:salvarVeiculo,baixar:baixar,desfazer:desfazer,checklist:checklist,csv:csv,importar:importar};
+window.REV={corretiva:corretiva,salvarCor:salvarCor,excluirCor:excluirCor,abrirI:abrirI,baixarI:baixarI,desfazerI:desfazerI,importarInsp:importarInsp,semanal:semanal,semanalGerar:semanalGerar,hist:()=>{E.modo='hist';render();},histFiltro:v=>{E.hp=v?+v:null;render();},histPdf:histPdf,histCsv:histCsv,render:render,mes:k=>{E.mes=k;E.modo='mes';render();},atrasadas:()=>{E.modo='atr';render();},abrir:abrir,fechar:fechar,veiculo:veiculo,salvarVeiculo:salvarVeiculo,baixar:baixar,desfazer:desfazer,checklist:checklist,csv:csv,importar:importar};
 })();
 </script>
 <script>
