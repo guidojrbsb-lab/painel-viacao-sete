@@ -32,7 +32,7 @@ const SESSION_HOURS = 12;
 // 2026-12-10: usuários RESTRITOS -- só enxergam os painéis de MANUTENÇÃO e OPERAÇÃO da Viação Sete (+ o menu da Viação Sete).
 // Cadastro: Environment Variable SITE_USERS_MANUT_OPER no Vercel, mesmo formato de SITE_USERS ("usuario1:senha1|usuario2:senha2").
 // Qualquer outra página devolve 403 para esses usuários. Usuários de SITE_USERS continuam com acesso total.
-const PAGINAS_RESTRITOS = new Set(['/', '/index.html', '/viacao-sete.html', '/viacao-sete', '/manutencao_publico.html', '/operacao_publico.html']);
+const PAGINAS_RESTRITOS = new Set(['/__quem', '/', '/index.html', '/viacao-sete.html', '/viacao-sete', '/manutencao_publico.html', '/operacao_publico.html']);
 
 function listaUsuarios(raw) {
   return (raw || '')
@@ -45,6 +45,10 @@ function listaUsuarios(raw) {
       return [par.slice(0, i), par.slice(i + 1)];
     })
     .filter(Boolean);
+}
+// 2026-12-12: usuários que podem EDITAR as Revisões no link público (Manutenção): Environment Variable SITE_EDITORES_REVISOES = "usuario1|usuario2" (só os nomes).
+function usuarioEditorRevisoes(usuario) {
+  return (process.env.SITE_EDITORES_REVISOES || '').split('|').map((x) => x.trim()).filter(Boolean).includes(usuario);
 }
 function usuarioRestrito(usuario) {
   return listaUsuarios(process.env.SITE_USERS_MANUT_OPER).some(([u]) => u === usuario);
@@ -224,6 +228,9 @@ export default async function middleware(request) {
 
   if (await cookieValido(valorCookie)) {
     const usuarioCookie = valorCookie.slice(0, valorCookie.lastIndexOf('.'));
+    if (url.pathname === '/__quem') {
+      return new Response(JSON.stringify({ usuario: usuarioCookie, editor: usuarioEditorRevisoes(usuarioCookie) }), { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     if (usuarioRestrito(usuarioCookie) && !PAGINAS_RESTRITOS.has(url.pathname)) {
       return new Response(
         '<!doctype html><meta charset="utf-8"><title>Acesso restrito</title><body style="font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:60px;color:#00304f">' +
