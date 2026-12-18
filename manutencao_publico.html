@@ -1337,6 +1337,18 @@ function dados(){
     R.semanas=(R.semanas||[]).filter(s=>!(s.ini>='2026-12-01'));
     R.ajVer7='2026-12-16g'; R.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
   }
+  /* 18/12/2026: PMM base atualizado pela planilha ALOCAÇÃO DE FROTA (18/11/2026), por linha. Só troca o PMM; a base (última revisão baixada) e o histórico são mantidos, e a programação é refeita a partir dela. 43 e 44 ficam em 22.800 (pedido anterior do usuário). Roda uma única vez por base (ajVer8). */
+  if(DB.revisoes.ajVer8!=='2026-12-18'){
+    const R=DB.revisoes, PM={52:17274,53:17274,54:17274,58:17274,33:21533,42:21533,35:21533,46:21533,49:21533,34:18971,36:18971,56:6361,59:14814,57:24051,55:24400,29:6954,47:13914,48:13914,20:14013,22:14013,50:22802,51:22802,40:13908,45:13908,39:13908,41:11900,37:5728};
+    R.frota.forEach(c=>{ if(PM[c.p]) c.pmm=PM[c.p]; });
+    R.ajVer8='2026-12-18'; R.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
+  }
+  /* 18/12/2026: 43 e 44 passam a usar o PMM da planilha (14.814), por pedido do usuário. Uma única vez (ajVer9). */
+  if(DB.revisoes.ajVer9!=='2026-12-18'){
+    const R=DB.revisoes;
+    R.frota.forEach(c=>{ if(c.p===43||c.p===44) c.pmm=14814; });
+    R.ajVer9='2026-12-18'; R.atualizadoEm=new Date().toISOString(); if(!MODO_PUBLICO) saveDB();
+  }
   return DB.revisoes;
 }
 function fimHorizonte(){
