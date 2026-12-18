@@ -223,7 +223,7 @@ table.data td.cel-num,table.data th.cel-num{text-align:right;font-variant-numeri
 .rv-dom{color:#b71930 !important}.rv-hoje{background:#ffe9a8 !important}
 .rv-t .rv-f{position:sticky;background:#fff;z-index:2;padding:0 5px;white-space:nowrap}
 .rv-t thead .rv-f{z-index:5;background:#f3f5fa}
-.rv-f0{left:0;min-width:48px}.rv-f1{left:48px;min-width:54px}.rv-f2{left:102px;min-width:80px}.rv-f3{left:182px;min-width:42px}.rv-f4{left:224px;min-width:42px;border-right:2px solid var(--border-strong) !important}
+.rv-f0{left:0;min-width:48px}.rv-f1{left:48px;min-width:54px}.rv-f2{left:102px;min-width:80px}.rv-f3{left:182px;min-width:54px}.rv-f4{left:236px;min-width:54px}.rv-f5{left:290px;min-width:42px;border-right:2px solid var(--border-strong) !important}
 .rv-t tfoot .rv-f0{text-align:left}
 .rv-pref{font-weight:800;color:var(--navy);cursor:pointer;font-size:13px}.rv-st{color:var(--muted);font-size:10.5px}.rv-km{color:var(--muted)}
 .rv-d-v{color:#1e7d34;font-weight:700}.rv-d-a{color:#c47a00;font-weight:700}.rv-d-r{color:#b71930;font-weight:700}
@@ -245,16 +245,17 @@ table.data td.cel-num,table.data th.cel-num{text-align:right;font-variant-numeri
 .rv-chk{display:flex;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
 .rv-t tr.rv-pr .rv-c0,.rv-t tr.rv-re .rv-c0{background:#fff}
 .rv-t tr.rv-pr .rv-c0.rv-dcol,.rv-t tr.rv-re .rv-c0.rv-dcol{background:#fafafc}
-.rv-t tr.rv-pr .rv-f2,.rv-t tr.rv-pr .rv-f4{background:#e6eefb;color:#132354}
-.rv-t tr.rv-re .rv-f2,.rv-t tr.rv-re .rv-f4{background:#f7f0dd}
+.rv-t tr.rv-pr .rv-f2,.rv-t tr.rv-pr .rv-f5{background:#e6eefb;color:#132354}
+.rv-t tr.rv-re .rv-f2,.rv-t tr.rv-re .rv-f5{background:#f7f0dd}
 .rv-t tr.rv-pr .rv-f2{font-weight:700;font-size:12px}
 .rv-t td.rv-pref{background:#132354;color:#fff;font-size:14px}
 .rv-t td.rv-f1{background:#cfdcf5;color:#132354;font-weight:800;font-size:12.5px}
 .rv-t td.rv-f3{font-weight:800;font-size:14px;min-width:52px}
+.rv-t td.rv-f4{font-weight:800;font-size:14px;min-width:52px;background:#eef2fb;color:#132354}.rv-t td.rv-f4.rv-q-v{background:#2f9e4f;color:#fff}.rv-t td.rv-f4.rv-q-b{background:#2563c9;color:#fff}.rv-t td.rv-f4.rv-q-y{background:#f5c518;color:#3a2f00}.rv-t td.rv-f4.rv-q-neg{background:#d7263d;color:#fff}
 .rv-t td.rv-f3.rv-d-v{background:#2e9e4f;color:#fff}
 .rv-t td.rv-f3.rv-d-a{background:#f0a020;color:#1a1a1a}
 .rv-t td.rv-f3.rv-d-r{background:#d33a3a;color:#fff}
-.rv-t tr.rv-sem-prog .rv-f,.rv-t tr.rv-sem-prog .rv-f2,.rv-t tr.rv-sem-prog .rv-f4{background:#e4e4e4;color:#8a8a8a}
+.rv-t tr.rv-sem-prog .rv-f,.rv-t tr.rv-sem-prog .rv-f2,.rv-t tr.rv-sem-prog .rv-f5{background:#e4e4e4;color:#8a8a8a}
 .rv-t tr.rv-sem-prog td.rv-pref{background:#8a8f9c;color:#fff}
 .rv-t tr.rv-pr .rv-ev,.rv-t tr.rv-re .rv-ev{font-size:12px}
 .rv-hbar{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:12.5px}.rv-hbar select{padding:5px;border:1px solid var(--border-strong);border-radius:var(--radius-sm)}
@@ -1432,7 +1433,7 @@ function render(){
 }
 function htmlGrade(mes,D){
   const H=hoje(), y=+mes.slice(0,4), m=+mes.slice(5), nd=new Date(y,m,0).getDate();
-  const cab=['Prefixo','PMM','Última rev.','Dias','Status'];
+  const cab=['Prefixo','PMM','Última rev.','Q.D.U.R.','Q.D.P.R.','Status'];
   let h='<div class="rv-scroll"><table class="rv-t"><thead><tr class="rv-sem">'+cab.map((x,i)=>'<th rowspan="2" class="rv-f rv-f'+i+'">'+x+'</th>').join('');
   for(let d=1;d<=nd;d++){const w=wd(mes+'-'+p2(d)); h+='<th class="'+(w===0?'rv-dom':'')+'">'+DIAS_SEM[w]+'</th>';}
   h+='</tr><tr class="rv-num">';
@@ -1441,12 +1442,14 @@ function htmlGrade(mes,D){
   const cont=new Array(nd+1).fill(0), contI=new Array(nd+1).fill(0), contOk=new Array(nd+1).fill(0);
   const IE=inspEventos(), IB=inspBaixasPorCarro();
   ordenar(D.frota).forEach(c=>{
-    const r=calcular(c), b=r.base, dias=dif(H,b.d);
+    const r=calcular(c), b=r.base, dias=dif(H,b.d), prox=r.prog[0], qdpr=prox?dif(prox.data,H):null;
     let cls=''; if(r.passo>0){const q=dias/r.passo; cls=q>1?'rv-d-r':(q>=0.8?'rv-d-a':'rv-d-v');}
     const semProg=!(c.pmm>0);
     h+='<tr class="rv-pr'+(semProg?' rv-sem-prog':'')+'"><td rowspan="2" class="rv-f rv-f0 rv-pref" onclick="REV.veiculo('+c.p+')" title="Editar dados do veículo">'+c.p+'</td>'+
       '<td rowspan="2" class="rv-f rv-f1">'+(semProg?'<span title="Sem programação automática">0</span>':fmt(c.pmm))+'</td>'+
-      '<td class="rv-f rv-f2">'+br(b.d)+'</td><td rowspan="2" class="rv-f rv-f3 '+cls+'">'+dias+'</td><td class="rv-f rv-f4 rv-st">Prog</td>';
+      '<td class="rv-f rv-f2">'+br(b.d)+'</td><td rowspan="2" class="rv-f rv-f3 '+cls+'" title="Q.D.U.R. - quantidade de dias desde a última revisão">'+dias+'</td>'+
+      (prox?'<td rowspan="2" class="rv-f rv-f4 '+(qdpr<0?'rv-q-neg':qdpr<=5?'rv-q-y':qdpr<=30?'rv-q-b':'rv-q-v')+'" title="Q.D.P.R. - dias para a próxima revisão ('+nomeTipo(prox.tipo)+' em '+br(prox.data)+')">'+qdpr+'</td>':'<td rowspan="2" class="rv-f rv-f4" title="Sem programação">-</td>')+
+      '<td class="rv-f rv-f5 rv-st">Prog</td>';
     const mapP={}, mapR={}, mapCor={}; Object.keys(D.corretivas||{}).forEach(q=>{ const z=q.split('|'); if(+z[1]===c.p && z[0].slice(0,7)===mes) mapCor[+z[0].slice(8)]=z[0]; });
     const ie=IE[c.p]||{}, mapRI={}; (IB[c.p]||[]).forEach(b=>{ if(ym(b.data)===mes) mapRI[+b.data.slice(8)]=b; });
     r.prog.forEach(e=>{if(ym(e.data)===mes){(mapP[+e.data.slice(8)]=mapP[+e.data.slice(8)]||[]).push(e);}});
@@ -1467,7 +1470,7 @@ function htmlGrade(mes,D){
       }
       h+='<td class="'+k+(wd(mes+'-'+p2(d))===0?' rv-dcol':'')+(mes+'-'+p2(d)===H?' rv-hc':'')+'" title="'+esc(tt)+'"'+onc+'>'+t+'</td>';
     }
-    h+='</tr><tr class="rv-re'+(semProg?' rv-sem-prog':'')+'"><td class="rv-f rv-f2 rv-km">'+fmt(b.km)+' km</td><td class="rv-f rv-f4 rv-st">Real</td>';
+    h+='</tr><tr class="rv-re'+(semProg?' rv-sem-prog':'')+'"><td class="rv-f rv-f2 rv-km">'+fmt(b.km)+' km</td><td class="rv-f rv-f5 rv-st">Real</td>';
     for(let d=1;d<=nd;d++){
       const a=mapR[d]; let t='', k='rv-c0', onc='', tt='';
       if(a){const e=a[0]; t='✓'; k='rv-ev rv-ev-real '+clsEv2(e.tipo);
@@ -1479,7 +1482,7 @@ function htmlGrade(mes,D){
     }
     h+='</tr>';
   });
-  h+='</tbody><tfoot><tr><th colspan="5" class="rv-f rv-f0 rv-tot">Realizadas / programadas no dia</th>';
+  h+='</tbody><tfoot><tr><th colspan="6" class="rv-f rv-f0 rv-tot">Realizadas / programadas no dia</th>';
   for(let d=1;d<=nd;d++){const dtf=mes+'-'+p2(d), w=wd(dtf); const tot=cont[d], ok=contOk[d]; const pronto=tot>0&&ok>=tot;
     h+='<th class="'+(pronto?'rv-ok':'')+(dtf===H?' rv-hc':'')+'" title="'+NOME_SEM[w]+': '+ok+' realizada(s) de '+tot+' programada(s) ('+(tot-contI[d])+' revisão(ões) + '+contI[d]+' inspeção(ões))">'+(tot?'<b>'+ok+'</b><small>/'+tot+'</small>':'')+'</th>';}
   h+='</tr></tfoot></table></div>';
