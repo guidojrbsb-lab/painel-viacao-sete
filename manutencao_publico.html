@@ -251,6 +251,7 @@ table.data td.cel-num,table.data th.cel-num{text-align:right;font-variant-numeri
 .rv-t td.rv-pref{background:#132354;color:#fff;font-size:14px}
 .rv-t td.rv-f1{background:#cfdcf5;color:#132354;font-weight:800;font-size:12.5px}
 .rv-t td.rv-f3{font-weight:800;font-size:14px;min-width:52px}
+.rv-t td.rv-f3.rv-d-n{background:#eef2fb;color:#132354}
 .rv-t td.rv-f4{font-weight:800;font-size:14px;min-width:52px;background:#eef2fb;color:#132354}.rv-t td.rv-f4.rv-q-v{background:#2f9e4f;color:#fff}.rv-t td.rv-f4.rv-q-b{background:#2563c9;color:#fff}.rv-t td.rv-f4.rv-q-y{background:#f5c518;color:#3a2f00}.rv-t td.rv-f4.rv-q-neg{background:#d7263d;color:#fff}
 .rv-t td.rv-f3.rv-d-v{background:#2e9e4f;color:#fff}
 .rv-t td.rv-f3.rv-d-a{background:#f0a020;color:#1a1a1a}
@@ -1447,7 +1448,7 @@ function htmlGrade(mes,D){
     const semProg=!(c.pmm>0);
     h+='<tr class="rv-pr'+(semProg?' rv-sem-prog':'')+'"><td rowspan="2" class="rv-f rv-f0 rv-pref" onclick="REV.veiculo('+c.p+')" title="Editar dados do veículo">'+c.p+'</td>'+
       '<td rowspan="2" class="rv-f rv-f1">'+(semProg?'<span title="Sem programação automática">0</span>':fmt(c.pmm))+'</td>'+
-      '<td class="rv-f rv-f2">'+br(b.d)+'</td><td rowspan="2" class="rv-f rv-f3 '+cls+'" title="Q.D.U.R. - quantidade de dias desde a última revisão">'+dias+'</td>'+
+      '<td class="rv-f rv-f2">'+br(b.d)+'</td><td rowspan="2" class="rv-f rv-f3 rv-d-n" title="Q.D.U.R. - quantidade de dias desde a última revisão">'+dias+'</td>'+
       (prox?'<td rowspan="2" class="rv-f rv-f4 '+(qdpr<0?'rv-q-neg':qdpr<=5?'rv-q-y':qdpr<=30?'rv-q-b':'rv-q-v')+'" title="Q.D.P.R. - dias para a próxima revisão ('+nomeTipo(prox.tipo)+' em '+br(prox.data)+')">'+qdpr+'</td>':'<td rowspan="2" class="rv-f rv-f4" title="Sem programação">-</td>')+
       '<td class="rv-f rv-f5 rv-st">Prog</td>';
     const mapP={}, mapR={}, mapCor={}; Object.keys(D.corretivas||{}).forEach(q=>{ const z=q.split('|'); if(+z[1]===c.p && z[0].slice(0,7)===mes) mapCor[+z[0].slice(8)]=z[0]; });
