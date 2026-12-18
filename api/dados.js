@@ -42,6 +42,23 @@
 //   (BLOB_READ_WRITE_TOKEN é injetada automaticamente pelo Vercel quando você conecta
 //   um Blob Store ao projeto -- não precisa criar essa na mão.)
 import { put, head, del } from '@vercel/blob';
+import { createHmac } from 'node:crypto';
+
+// 2026-12-12: usuários listados em SITE_EDITORES_REVISOES (mesmo cookie de login do site) podem GRAVAR o setor 'manutencao' (Revisões) pelo link público,
+// sem precisar do SYNC_TOKEN. O cookie é validado aqui com a mesma assinatura HMAC do middleware.js (AUTH_SECRET).
+function editorRevisoesAutenticado(req) {
+  try {
+    const m = String(req.headers.cookie || '').match(/(?:^|;\s*)vs_auth=([^;]+)/);
+    if (!m) return false;
+    const valor = decodeURIComponent(m[1]);
+    const idx = valor.lastIndexOf('.');
+    if (idx === -1) return false;
+    const usuario = valor.slice(0, idx);
+    const esperado = usuario + '.' + createHmac('sha256', process.env.AUTH_SECRET || 'defina-AUTH_SECRET-no-vercel').update(usuario).digest('hex');
+    if (esperado !== valor) return false;
+    return (process.env.SITE_EDITORES_REVISOES || '').split('|').map((x) => x.trim()).filter(Boolean).includes(usuario);
+  } catch (e) { return false; }
+}
 
 // bandeira = DRE da Bandeira; bandeira_operacao/bandeira_manutencao/bandeira_administrativo =
 // painéis INDICADORES de cada setor da Bandeira (2026-10-04); operacao_indicadores/manutencao_indicadores/
@@ -96,7 +113,8 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     const auth = req.headers.authorization || '';
     const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-    if (!process.env.SYNC_TOKEN || token !== process.env.SYNC_TOKEN) {
+    const tokenOk = !!process.env.SYNC_TOKEN && token === process.env.SYNC_TOKEN;
+    if (!tokenOk && !(setor === 'manutencao' && editorRevisoesAutenticado(req))) {
       res.status(401).json({ erro: 'Não autorizado.' });
       return;
     }
