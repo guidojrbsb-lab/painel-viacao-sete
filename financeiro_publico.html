@@ -1986,6 +1986,10 @@ function _resolverTransferenciasEntreContas(){
   // batendo valor por coincidência -- é custo bancário real, não dinheiro entrando em
   // outra conta.
   const _EH_TARIFA_OU_ENCARGO = /\bTAR(IFA)?\b|\bIOF\b|JUROS|ENCARGO|SEGURO\s*PRESTAMISTA|MANUTEN[CÇ][AÃ]O|ANUIDADE/i;
+  // 2026-12-09 (pedido do usuário): o lado ESPELHO nunca pode ser um PIX/TED para PESSOA/TERCEIRO. Caso real: PIX de R$50,00 do
+  // BRADESCO para "Ricardo Monteiro de S" (07/12) foi casado só por valor+data com uma entrada de R$50,00 do Santander e entrou em
+  // TRANSFERÊNCIA ENTRE CONTAS. Se o espelho tem contraparte identificada (nome) que não é a própria empresa, não é transferência.
+  const _EH_TERCEIRO = t2 => { const n = String(t2._transfNome||'').trim(); if(!n) return false; if(/^[\d\.\/\-\s]+$/.test(n)) return false; return !/VIA[CÇ][AÃ]O\s*SETE|^VIACAO|^VIAÇÃO/i.test(n); };
   const datas = Object.keys(DB.bancos||{});
   // Limpa marcação de uma rodada anterior -- idempotente, roda de novo a cada
   // upload/carregamento sem acumular lixo de execuções passadas.
@@ -2011,7 +2015,7 @@ function _resolverTransferenciasEntreContas(){
       for(let g=0; g<=GAP_DIAS_TRANSFERENCIA && !par; g++){
         const listaCand = DB.bancos[_addDiasISO(d, g)];
         if(!listaCand) continue;
-        par = listaCand.find(t2=> t2!==t && !t2.transferencia && candidatosBanco.includes(t2.banco) && t2.natureza===naturezaOposta && Math.abs(t2.valor - t.valor) < 0.01 && !_EH_TARIFA_OU_ENCARGO.test(t2.descricao||'')) || null;
+        par = listaCand.find(t2=> t2!==t && !t2.transferencia && candidatosBanco.includes(t2.banco) && t2.natureza===naturezaOposta && Math.abs(t2.valor - t.valor) < 0.01 && !_EH_TARIFA_OU_ENCARGO.test(t2.descricao||'') && !_EH_TERCEIRO(t2)) || null;
       }
       // Correção 2026-08-07: só marca como TRANSFERÊNCIA ENTRE CONTAS quando o
       // lançamento espelho (mesmo valor, natureza oposta, dentro da janela de dias acima)
@@ -3149,6 +3153,9 @@ const IMPOSTOS_FONTES = ['IMPOSTOS E TAXAS'];
 // como rede de segurança pra qualquer CENTRO DE CUSTO realmente novo que apareça no
 // futuro sem estar mapeado em nenhuma das rubricas nomeadas.
 const DIR_FONTES = ['DIRETORIA'];
+// 2026-12-05, pedido do usuário: novo CENTRO DE CUSTO "LN (LINHAS NOVAS)" (rubrica LN), logo abaixo de DIR na DRE - Caixa.
+// Entra nas despesas operacionais (deduz no EBITDA, como DIR); os GRUPOS DE CLASSIFICAÇÃO (ex.: GUICHÊS) aparecem ao expandir.
+const LN_FONTES = ['LN (LINHAS NOVAS)', 'LN - LINHAS NOVAS', 'LN LINHAS NOVAS', 'LINHAS NOVAS', 'LN'];
 // 2026-08-19, pedido do usuário: novo CENTRO DE CUSTO "PAGAMENTOS EXTRA - V7" criado na
 // planilha de classificação. Diferente de todas as rubricas acima, essa NÃO entra na soma
 // de nenhuma linha da DRE-Contábil (nem DP/DV/DA/DC/DIR/OUTRAS, nem EBITDA, nem LL) --
@@ -3243,7 +3250,7 @@ function _extrairGruposComissaoDREC(origem, destino){
 }
 function _montarDREContabil(mes, ano){
   const guias = _montarDRE(mes, ano);
-  const nomeadas = new Set([...DP_FONTES, ...DV_FONTES, ...DA_FONTES, ...DC_FONTES, ...DF_FONTES, ...IMPOSTOS_FONTES, ...DIR_FONTES, ...EXTRA_FONTES]);
+  const nomeadas = new Set([...DP_FONTES, ...DV_FONTES, ...DA_FONTES, ...DC_FONTES, ...DF_FONTES, ...IMPOSTOS_FONTES, ...DIR_FONTES, ...LN_FONTES, ...EXTRA_FONTES]);
   const outrasFontes = Object.keys(guias).filter(k=> k!=='RECEITAS' && k!=='FINANCIAMENTOS' && !nomeadas.has(k));
   const impostos = _mesclarGuias(guias, IMPOSTOS_FONTES);
   const dp = _mesclarGuias(guias, DP_FONTES);
@@ -3252,6 +3259,7 @@ function _montarDREContabil(mes, ano){
   const dc = _mesclarGuias(guias, DC_FONTES);
   _redirecionarSubgrupoDREC(impostos, dc, 'SEGURO CAPEMISA');
   const dir = _mesclarGuias(guias, DIR_FONTES);
+  const ln = _mesclarGuias(guias, LN_FONTES);
   const outras = _mesclarGuias(guias, outrasFontes);
   // CENTRO DE CUSTO "COMISSÃO" (2026-09-24, pedido do usuário: "crie um novo CENTRO DE
   // CUSTO denominado COMISSÃO... todas as despesas com Comissão que temos, inclusive o
@@ -3268,7 +3276,7 @@ function _montarDREContabil(mes, ano){
   // COMERCIAL, então cai no mesmo prefixo e é puxado pra COMISSÃO igual aos lançamentos
   // reais -- não precisou mudar o código do ajuste fiscal em si.
   const comissao = { total: 0, grupos: {} };
-  [dp, dv, da, dc, dir, outras].forEach(g=> _extrairGruposComissaoDREC(g, comissao));
+  [dp, dv, da, dc, dir, ln, outras].forEach(g=> _extrairGruposComissaoDREC(g, comissao));
   return {
     RECEITA_BRUTA: guias['RECEITAS'] || { total: 0, grupos: {} },
     IMPOSTOS: impostos,
@@ -3277,6 +3285,7 @@ function _montarDREContabil(mes, ano){
     DA: da,
     DC: dc,
     DIR: dir,
+    LN: ln,
     COMISSAO: comissao,
     OUTRAS: outras,
     OUTRAS_FONTES: outrasFontes,
@@ -3657,8 +3666,8 @@ function renderDREContabil(){
     const receitaBruta = d.RECEITA_BRUTA.total;
     const impostos = d.IMPOSTOS.total;
     const receitaLiquida = receitaBruta - impostos;
-    const dp=d.DP.total, dv=d.DV.total, da=d.DA.total, dc=d.DC.total, dir=d.DIR.total, comissao=d.COMISSAO.total, outras=d.OUTRAS.total;
-    const totalDespesasOperacionais = dp+dv+da+dc+dir+comissao+outras;
+    const dp=d.DP.total, dv=d.DV.total, da=d.DA.total, dc=d.DC.total, dir=d.DIR.total, ln=d.LN.total, comissao=d.COMISSAO.total, outras=d.OUTRAS.total;
+    const totalDespesasOperacionais = dp+dv+da+dc+dir+ln+comissao+outras;
     const ebitda = receitaLiquida - totalDespesasOperacionais;
     const df = d.DF.total, financiamentos = d.FINANCIAMENTOS.total;
     const ll = ebitda - df - financiamentos;
@@ -3667,7 +3676,7 @@ function renderDREContabil(){
     // % continua sobre RECEITA LÍQUIDA (=100%), calculado por mês (cada mês tem sua
     // própria base de 100%).
     const pct = v => receitaLiquida ? (v/receitaLiquida*100) : 0;
-    return { mes, ano, d, receitaBruta, impostos, receitaLiquida, dp,dv,da,dc,dir,comissao,outras, totalDespesasOperacionais, ebitda, df, financiamentos, ll, extra, inad, pct };
+    return { mes, ano, d, receitaBruta, impostos, receitaLiquida, dp,dv,da,dc,dir,ln,comissao,outras, totalDespesasOperacionais, ebitda, df, financiamentos, ll, extra, inad, pct };
   });
 
   // Mês mais recente MOSTRADO (última coluna do intervalo filtrado) -- usado como padrão
@@ -3717,6 +3726,7 @@ function renderDREContabil(){
   const pmDA = calc.map(c=>({mes:c.mes, ano:c.ano, total:c.da, pct:c.pct(c.da), grupos:c.d.DA.grupos}));
   const pmDC = calc.map(c=>({mes:c.mes, ano:c.ano, total:c.dc, pct:c.pct(c.dc), grupos:c.d.DC.grupos}));
   const pmDIR = calc.map(c=>({mes:c.mes, ano:c.ano, total:c.dir, pct:c.pct(c.dir), grupos:c.d.DIR.grupos}));
+  const pmLN = calc.map(c=>({mes:c.mes, ano:c.ano, total:c.ln, pct:c.pct(c.ln), grupos:c.d.LN.grupos}));
   const pmComissao = calc.map(c=>({mes:c.mes, ano:c.ano, total:c.comissao, pct:c.pct(c.comissao), grupos:c.d.COMISSAO.grupos}));
   const pmOutras = calc.map(c=>({mes:c.mes, ano:c.ano, total:c.outras, pct:c.pct(c.outras), grupos:c.d.OUTRAS.grupos}));
   const pmEbitda = calc.map(c=>({total:c.ebitda, pct:c.pct(c.ebitda)}));
@@ -3742,6 +3752,7 @@ function renderDREContabil(){
   html += _linhaDREC('DC', 'DC (DESPESA COMERCIAL)', pmDC, true, undefined, receitaLiquidaAcumulada);
   html += _linhaDREC('COMISSAO', 'COMISSÃO', pmComissao, true, undefined, receitaLiquidaAcumulada);
   html += _linhaDREC('DIR', 'DIR (DIRETORIA)', pmDIR, true, undefined, receitaLiquidaAcumulada);
+  html += _linhaDREC('LN', 'LN (LINHAS NOVAS)', pmLN, true, undefined, receitaLiquidaAcumulada);
   if(showOutras) html += _linhaDREC('OUTRAS', 'OUTRAS DESPESAS', pmOutras, true, true, receitaLiquidaAcumulada);
 
   html += _linhaTotalDREC('EBITDA', pmEbitda, 'var(--green5)', receitaLiquidaAcumulada);
