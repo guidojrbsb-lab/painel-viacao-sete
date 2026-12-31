@@ -449,7 +449,7 @@ table.ind-table tr:nth-child(even):not(.ind-secao):not(.ind-total) td:first-chil
         <div class="kpi-row" id="agDespesaRow"></div>
         <p class="pct-note" id="agNote"></p>
       </div>
-      <div class="panel"><h2>Ranking de Vendas Por Agência <span class="info-badge">clique no cabeçalho para ordenar</span></h2><div class="scroll-box"><table class="data" id="rankingAgenciasTable"></table></div></div>
+      <div class="panel"><h2>Ranking de Vendas Por Agência <span class="info-badge">clique no cabeçalho para ordenar</span><span class="sg-exp"><button type="button" onclick="exportarAgenciasRanking('xlsx')">EXCEL</button><button type="button" onclick="exportarAgenciasRanking('pdf')">PDF</button></span></h2><div class="scroll-box"><table class="data" id="rankingAgenciasTable"></table></div></div>
     </section>
 
     <section id="tab-seguro" class="tab hidden">
@@ -6995,6 +6995,28 @@ function _linhasTabelaSeguro(tblId){
 function _periodoSeguroTxt(){
   const di=document.getElementById('sgDataIni').value, df=document.getElementById('sgDataFim').value;
   return (di?formatarDataBR(di):'início')+' a '+(df?formatarDataBR(df):'fim');
+}
+// 2026-12-30: exportação (Excel .xlsx e PDF) do Ranking de Vendas Por Agência -- usa exatamente o que está na tela (período, filtros e ordenação atuais).
+function _agNumBR(v){ const t=String(v).replace(/^R\$\s*/,'').trim(); if(/^-?[\d.]+(,\d+)?$/.test(t)){ const n=parseFloat(t.replace(/\./g,'').replace(',','.')); if(!isNaN(n)) return n; } return v; }
+function exportarAgenciasRanking(tipo){
+  const tbl = document.getElementById('rankingAgenciasTable'); if(!tbl) return;
+  const l = Array.from(tbl.querySelectorAll('tr')).map(tr=>Array.from(tr.children).map(td=>td.textContent.replace(/\s+/g,' ').replace(/[▲▼]/g,'').trim()));
+  if(l.length<2){ alert('Não há dados no ranking para exportar.'); return; }
+  const di=document.getElementById('agDataIni').value, df=document.getElementById('agDataFim').value;
+  const periodo = (di?formatarDataBR(di):'início')+' a '+(df?formatarDataBR(df):'fim');
+  if(tipo==='xlsx'){
+    const aoa = [['Ranking de Vendas Por Agência'],['Período: '+periodo],[]].concat([l[0]], l.slice(1).map(r=>r.map((v,i)=>i<2?v:_agNumBR(v))));
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = l[0].map((_,i)=>({wch: i===0?44 : i===1?6 : 18}));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Ranking Agências');
+    XLSX.writeFile(wb, 'ranking_vendas_por_agencia_'+(di||'inicio')+'_a_'+(df||'fim')+'.xlsx');
+    return;
+  }
+  const cab = '<tr>'+l[0].map(v=>'<th>'+v+'</th>').join('')+'</tr>';
+  const corpo = l.slice(1).map(r=>'<tr'+(r[0]==='Total'?' class="tot"':'')+'>'+r.map((v,i)=>'<td'+(i>1?' class="n"':'')+'>'+v+'</td>').join('')+'</tr>').join('');
+  const win = window.open('', '_blank'); if(!win) return;
+  win.document.write('<html><head><meta charset="UTF-8"><title>Ranking de Vendas Por Agência</title><style>@page{size:A4 landscape;margin:10mm;}body{font-family:Arial,sans-serif;color:#1b2432;}h2{color:#132354;margin:0 0 4px;font-size:16px;}p{margin:0 0 10px;font-size:11px;color:#5b6472;}table{border-collapse:collapse;width:100%;font-size:8px;}th{background:#132354;color:#fff;padding:4px 4px;text-align:left;}td{padding:3px 4px;border-bottom:1px solid #e3e7ee;white-space:nowrap;}td.n{text-align:right;}tr.tot td{font-weight:800;background:#e6eefb;border-top:2px solid #132354;}</style></head><body><h2>Ranking de Vendas Por Agência</h2><p>Período: '+periodo+'</p><table>'+cab+corpo+'</table></body></html>');
+  win.document.close(); win.focus(); setTimeout(()=>win.print(), 400);
 }
 function exportarSeguroRankingCSV(tblId, titulo){
   const csv = _linhasTabelaSeguro(tblId).map(c=>c.map(v=>'"'+v.replace(/"/g,'""')+'"').join(';')).join('\n');
